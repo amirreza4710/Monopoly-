@@ -655,6 +655,10 @@ dialog{background:var(--panel-bg);color:var(--text);border-radius:16px;border:1p
 dialog::backdrop{background:#07081bcc;backdrop-filter:blur(4px)}
 #sheet5 header{position:sticky;top:-16px;background:var(--panel-bg);padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:14px;z-index:2}
 #sheet5 article{background:var(--card-bg);padding:12px;border-radius:10px;margin:10px 0}
+#sheet5 .saved-game{overflow-wrap:anywhere;border:1px solid var(--border)}
+.saved-actions{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:12px}
+.saved-actions button{min-height:44px;font-size:14px}
+.saved-actions .delete-save{background:#ad243d;color:#fff}
 #sheet5 label{font-size:12px;line-height:1.9}
 dialog select,dialog input:not([type=checkbox],[type=radio],[type=file]){display:block;width:100%;margin:4px 0 10px}
 dialog input{accent-color:var(--accent)}
@@ -731,7 +735,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
     <button id="onlineBtn" onclick="connectRoom()">بازی آنلاین <small>ورود یا ثبت‌نام</small></button><div class="nav5">
  <button onclick="profilePage()">پروفایل و سوابق</button>
  <button onclick="savesPage()">بازی‌های من</button>
- <button onclick="backupPage()">پشتیبان</button>
+ <button onclick="backupPage()">پشتیبان‌گیری</button>
 </div>
 <div class="rule5"><div><b>قوانین مسابقه</b><div id="ruleSummary"></div></div><button onclick="rulesPage()">تنظیم قوانین</button></div>
 <input id="matchTitle" maxlength="45" placeholder="نام مسابقه (اختیاری)" aria-label="نام مسابقه">
@@ -4162,11 +4166,15 @@ const date5=t=>new Date(t).toLocaleString('fa-IR');
 function savesPage(){
  const games=Object.values(db.games).sort((a,b)=>b.time-a.time);
  let old=false;try{old=!!localStorage.getItem('mono_save_v1')}catch{}
- popup('مسابقه‌های ذخیره‌شده',games.map(({state:g,time})=>`<article><b>${esc(g.title)}</b><p>${date5(time)} · نوبت ${fmt(g.turn)} · ${esc(g.players[g.current].name)}</p>
- <button class="primary5" onclick="resumeGame('${g.id}')">ادامه</button> <button onclick="removeGame('${g.id}')">حذف</button></article>`).join('')+(games.length?'':'<p>هنوز مسابقه‌ای ذخیره نشده است.</p>')+(old?'<button onclick="legacy5()">کپی آخرین ذخیرهٔ قابل دسترس ۰.۴.۰</button>':''));
+ popup('بازی‌های من',games.map(({state:g,time})=>`<article class="saved-game"><b>${esc(g.title)}</b><p>${date5(time)} · نوبت ${fmt(g.turn)} · ${esc(g.players[g.current].name)}</p>
+ <div class="saved-actions">
+   <button class="primary5" onclick="resumeGame('${g.id}')">ادامه بازی</button>
+   <button class="delete-save" onclick="removeGame('${g.id}')">حذف</button>
+ </div></article>`).join('')+(games.length?'':'<p>هنوز مسابقه‌ای ذخیره نشده است.</p>')+(old?'<button onclick="legacy5()">کپی آخرین ذخیرهٔ قابل دسترس ۰.۴.۰</button>':''));
 }
 function removeGame(id){
- if(!confirm('این ذخیره حذف شود؟'))return;
+ const game=db.games[id];
+ if(!game||!confirm(`بازی «${game.state.title}» از این دستگاه حذف شود؟ این کار قابل بازگشت نیست.`))return;
  const next=copy(db);delete next.games[id];if(commit(next)){refreshResumeRow();savesPage()}
 }
 function legacy5(){
@@ -4236,7 +4244,7 @@ function backupPage(){
   return `<article><label><input type="checkbox" checked onchange="this.closest('article').querySelectorAll('[data-pack]').forEach(x=>x.checked=this.checked)"> <b>${t}</b></label>
   ${entries.map(([id,v])=>`<label class="pack"><input checked type="checkbox" data-pack="${k}" value="${id}"> ${esc(v.state?.title||v.title||v.name||db.profiles[id]?.name||'بازیکن')} ${v.time?' · '+date5(v.time):''}</label>`).join('')}</article>`
  }).join('');
- popup('پشتیبان آفلاین',`<p>برای انتقال کامل، همهٔ موارد را انتخاب کنید. فایل را در جای مطمئن نگه دارید.</p>
+ popup('پشتیبان‌گیری و بازیابی',`<p>برای انتقال کامل، همهٔ موارد را انتخاب کنید. فایل را در جای مطمئن نگه دارید.</p>
  <div class="rail"><button onclick="export5(true)">خروجی کامل</button><button onclick="export5(false)">خروجی انتخابی</button><button class="primary5" onclick="el('file5').click()">ورود فایل</button></div>
  <input hidden id="file5" type="file" accept=".json" onchange="readBackup(this)">${rows}`)
 }
