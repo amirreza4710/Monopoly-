@@ -37,12 +37,23 @@ with sync_playwright() as pw:
  assert calls[2]['code']=='ABC1234567' and '#' not in page.url
  page.get_by_text('کپی لینک',exact=True).click()
  assert page.evaluate('window.copied')=='https://monopoly.gerdoo.app/#invite=ABC1234567'
+ link=page.evaluate('window.copied')
+ share=page.locator('#shareRoom')
+ share.click()
+ message=page.evaluate('window.copied')
+ assert message.endswith(link) and 'کد دعوت اتاق: ABC1234567' in message
  page.evaluate('() => {navigator.clipboard.writeText=async()=>{throw Error()}}')
+ share.click()
+ assert page.input_value('#inviteManual')==message
  page.get_by_text('کپی کد دعوت',exact=True).click()
  assert page.input_value('#inviteManual')=='ABC1234567'
  assert page.evaluate('el("sheet5").scrollWidth<=el("sheet5").clientWidth')
- page.evaluate('() => {navigator.share=async data=>{window.sharedURL=data.url}}')
- page.click('.net .pair button:last-child')
- assert page.evaluate('window.sharedURL===window.copied')
+ page.evaluate('() => {navigator.share=async data=>{window.shared=data}}')
+ share.click()
+ data=page.evaluate('window.shared')
+ assert data['url']==link and 'ABC1234567' in data['text']
+ page.evaluate('() => {navigator.share=async()=>{throw new DOMException("cancel","AbortError")}}')
+ share.click()
+ assert page.is_hidden('#inviteManual') and not page.inner_text('#inviteStatus')
  print('PASS')
  browser.close()

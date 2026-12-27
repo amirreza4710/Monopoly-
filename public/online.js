@@ -78,26 +78,33 @@ function parseInvite(value){
  }catch{}
  return ''
 }
-async function shareInvite(button,link){
+async function shareInvite(kind){
  const code=online.code
- const value=link?location.origin+'/#invite='+encodeURIComponent(code):code
- try{
-  if(link&&navigator.share){
-   await navigator.share({title:'دعوت به مونوپولی ایرانی',url:value})
+ const url=location.origin+'/#invite='+encodeURIComponent(code)
+ const text='بیا با هم مونوپولی بازی کنیم!\nکد دعوت اتاق: '+code+'\nلینک بازی:'
+ const message=text+'\n'+url
+ const status=el('inviteStatus'),field=el('inviteManual')
+ status.textContent=''
+ field.hidden=true
+ if(kind==='room'&&navigator.share){
+  try{
+   await navigator.share({title:'دعوت به مونوپولی ایرانی',text,url})
    return
+  }catch(e){
+   if(e.name==='AbortError'||!status.isConnected)return
   }
- }catch(e){if(e.name==='AbortError')return}
+ }
+ const value=kind==='room'?message:kind==='link'?url:code
  try{
   await navigator.clipboard.writeText(value)
-  button.textContent=link?'لینک کپی شد':'کد کپی شد'
+  status.textContent=kind==='room'?'لینک و کد کپی شدند. پیام را برای دوستانتان بفرستید.':kind==='link'?'لینک کپی شد.':'کد کپی شد.'
  }catch{
-  if(!button.isConnected)return
-  const field=el('inviteManual')
+  if(!status.isConnected)return
   field.hidden=false
   field.value=value
   field.focus()
   field.select()
-  el('netError').textContent='متن انتخاب‌شده را دستی کپی کنید.'
+  status.textContent='متن انتخاب‌شده را دستی کپی کنید.'
  }
 }
 function joinNet(e){
@@ -146,10 +153,15 @@ function watchNet(token){
 function showNet(room){
  const before=online;online=room
  if(!room.save){
-  screenNet('اتاق انتظار',`<p>کد زیر را فقط برای هم‌بازی‌ها بفرستید.</p><div class="code" id="inviteCode">${room.code}</div>
-  <div class="pair"><button onclick="shareInvite(this,false)">کپی کد دعوت</button>
-  <button onclick="shareInvite(this,true)">${navigator.share?'اشتراک لینک':'کپی لینک'}</button></div>
-  <input id="inviteManual" dir="ltr" readonly hidden aria-label="متن دعوت برای کپی دستی" onclick="this.select()">
+  screenNet('اتاق انتظار',`<div class="inviteBox">
+  <small>کد دعوت اتاق</small>
+  <div class="code" id="inviteCode">${room.code}</div>
+  <button class="primary5" id="shareRoom" onclick="shareInvite('room')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>اشتراک‌گذاری اتاق</button>
+  <div class="pair"><button onclick="shareInvite('code')">کپی کد دعوت</button>
+  <button onclick="shareInvite('link')">کپی لینک</button></div>
+  <textarea id="inviteManual" dir="auto" rows="4" readonly hidden aria-label="متن دعوت برای کپی دستی" onclick="this.select()"></textarea>
+  <p id="inviteStatus" role="status"></p>
+  <small>لینک و کد را فقط برای هم‌بازی‌ها بفرستید.</small></div>
   <small><span id="netStatus">متصل</span> · ${fmt(room.names.length)} از ${fmt(room.cap)} نفر · ${room.rounds?fmt(room.rounds)+' دور':'تا آخرین نفر'}</small>
   ${room.names.map((name,i)=>`<div class="seat" style="--seat:${PALETTE[i]}">${esc(name)}${i===0?' · میزبان':''}${i===room.seat?' · شما':''}</div>`).join('')}
   ${room.host?`<button class="primary5" onclick="sendNet('start')" ${room.names.length<2?'disabled':''}>شروع مسابقه</button>`:'<small>منتظر شروع بازی توسط میزبان…</small>'}

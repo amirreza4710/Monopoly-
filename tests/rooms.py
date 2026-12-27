@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,7 +40,10 @@ def main():
     url = f'http://127.0.0.1:{port}'
     with TemporaryDirectory(dir=ROOT.parent) as db, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
-        host, guest = browser.new_page(), browser.new_page()
+        host = browser.new_page(viewport={'width': 360, 'height': 740}, is_mobile=True, has_touch=True)
+        guest = browser.new_page()
+        host.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=url)
+        host.add_init_script("Object.defineProperty(navigator, 'share', {value: undefined})")
         for page in (host, guest):
             page.set_default_timeout(8000)
         with server(db, port):
@@ -56,9 +59,14 @@ def main():
             host.get_by_text('＋ ساخت اتاق خصوصی', exact=True).click()
             host.click('.net form button')
             code = host.inner_text('#inviteCode')
-            guest.goto(f'{url}/#invite={code}')
+            host.tap('#shareRoom')
+            expect(host.locator('#inviteStatus')).to_contain_text('کپی شدند')
+            message = host.evaluate('navigator.clipboard.readText()')
+            link = message.splitlines()[-1]
+            assert code in message.splitlines()[1] and link == f'{url}/#invite={code}'
+            guest.goto(link)
             guest.locator('input[name=code]').wait_for()
-            guest.wait_for_function("document.querySelector('input[name=code]').value === location.hash.slice(8)")
+            expect(guest.locator('input[name=code]')).to_have_value(code)
             guest.click('.net form button')
             assert guest.inner_text('#inviteCode') == code
             host.get_by_text('شروع مسابقه', exact=True).click()

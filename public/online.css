@@ -17,3 +17,9 @@
 .net button:disabled{opacity:.6;cursor:wait}
 .onlineTag{font-size:12px;text-align:center;padding:6px;background:#242b48;color:#f9ce74;border-radius:8px}
 @media(max-width:440px){#sheet5 .net{gap:11px}.net .intro{padding:11px}.net .intro img{width:42px;height:42px}}
+.net .inviteBox{display:grid;gap:9px;min-width:0;text-align:center;padding:12px;border-radius:16px;border:1px solid #9388ba55;background:#9285bf0d}
+.net .inviteBox .code{font-size:23px;letter-spacing:2px;user-select:all;margin-bottom:4px}
+#shareRoom{display:flex;align-items:center;justify-content:center;gap:9px}
+#inviteStatus:empty,#inviteManual[hidden]{display:none}
+#inviteStatus{font-size:13px;font-weight:bold}
+#inviteManual{width:100%;min-width:0;box-sizing:border-box;resize:vertical;font:inherit;border-radius:8px;padding:6px}
