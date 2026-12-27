@@ -613,6 +613,9 @@ body.three-mode #board{visibility:hidden}
 #cameraBar{position:absolute;top:6px;right:6px;z-index:14}
 #cameraBar button{font-size:12px;box-shadow:0 2px 8px #0004}
 body:not(.three-mode) #cameraBar{display:none}
+.match-tools{display:flex;gap:6px;flex-shrink:0}
+.match-tools button{flex:1;min-height:40px;font-size:13px}
+.finish-now{background:#a32440;color:white;font-weight:700;border-radius:8px}
 .view-toggle{width:100%;padding:7px;background:var(--sec-bg);color:var(--sec-text);border-radius:8px;font-weight:700}
 .card3d{position:absolute;z-index:12;top:var(--hub-mid,50%);left:50%;transform:translate(-50%,-50%);width:var(--hub-width);max-height:var(--hub-height);overflow:auto;font-size:clamp(12px,1.8vh,18px);scrollbar-width:thin}
 .card3d.detail{top:50%;z-index:15;width:min(90%,440px);max-height:80%;background:var(--panel-bg);border-radius:14px;padding:10px}
@@ -736,7 +739,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 <dialog id="break5" oncancel="event.preventDefault();unpause5()"><h2>بازی متوقف است</h2>
 <button class="primary5" onclick="unpause5()">ادامهٔ بازی</button>
 <button onclick="newGame()">ذخیره و بازگشت به خانه</button></dialog>
-<button id="stop5" hidden onclick="finishNow()">پایان فوری</button>
+<button id="stop5" hidden onclick="finishNow()">پایان فوری بازی</button>
 <div id="saveNotice" hidden>ذخیره انجام نشد. فضای مرورگر را بررسی کنید.</div>
 <div id="peek5" hidden></div>
 
@@ -3280,7 +3283,11 @@ function renderPanel(){
     <button class="icon-btn" onclick="toggleSound()" title="صدا" aria-label="صدا">${soundOn ? '🔊' : '🔇'}</button>
   </div>`;
 
-  html += `<div class="bar5"><span id="clock5">${G.rules?clockText():""}</span>${netGame()?'<b>آنلاین</b>':'<button onclick="pause5()">مکث</button>'}<button onclick="newGame()">خانه</button></div><button class="view-toggle" onclick="toggle3D()">${view3D?'نمای دوبعدی':'نمای سه‌بعدی'}</button>`;
+  html += `<div class="bar5"><span id="clock5">${G.rules?clockText():""}</span>${netGame()?'<b>آنلاین</b>':'<button onclick="pause5()">مکث</button>'}<button onclick="newGame()">خانه</button></div>
+    <div class="match-tools">
+      <button class="view-toggle" onclick="toggle3D()">${view3D?'نمای دوبعدی':'نمای سه‌بعدی'}</button>
+      ${canFinishNow()?'<button class="finish-now" onclick="finishNow()">پایان فوری بازی</button>':''}
+    </div>`;
   if (G.over){
     html+=podium();
     panel.innerHTML = html+newsHTML();
@@ -3362,6 +3369,7 @@ function togglePanel(shouldHide){
   const hidden = app.classList.contains('panel-hidden');
   const fb = document.getElementById('floatBtns');
   if (fb) fb.style.display = hidden ? 'flex' : 'none';
+  refreshClock();
 }
 
 function toggleFullscreen(){
@@ -4027,7 +4035,7 @@ function compareScore(a,b){
  for(let i=0;i<x.length;i++)if(x[i]!==y[i])return y[i]-x[i];
  return 0;
 }
-function spectating(){return running&&!G.over&&G.players.length&&!humansAliveCount()}
+function canFinishNow(){return running&&!G.over&&G.players.length&&(!netGame()||online.host)}
 function finishMatch(reason){
  if(G.over)return;
  const alive=G.players.filter(p=>!p.bankrupt).sort(compareScore);
@@ -4040,7 +4048,13 @@ function champions(){return G.winners.map(id=>G.players[id].name).join(' و ')+(
 function checkWin(){
  if(G.players.filter(p=>!p.bankrupt).length<=1)finishMatch('پایان رقابت');
 }
-function finishNow(){if(spectating()){finishMatch('پایان فوری');render()}}
+function finishNow(){
+ if(!canFinishNow())return
+ if(!confirm('بازی برای همه پایان یابد؟ برنده با ثروت فعلی مشخص می‌شود و ادامهٔ این بازی ممکن نیست.'))return
+ if(netGame())return sendNet('finishNow')
+ finishMatch('پایان فوری')
+ render()
+}
 function podium(){
  return `<div class="hub"><div class="hub-logo">🏆 ${esc(champions())}</div><b>${esc(G.finish)} · ثروت خالص</b>
  ${G.players.filter(p=>!p.bankrupt).sort(compareScore).map(p=>`<div class="pchip" style="--pc:${p.color}">${esc(p.name)} · ${fmt(score(p)[0])}</div>`).join('')}
@@ -4058,7 +4072,7 @@ function clockText(){
 }
 function refreshClock(){
  const bar=el('clock5');if(bar&&running)bar.textContent=clockText();
- el('stop5').hidden=!spectating();
+ el('stop5').hidden=!canFinishNow()||!el('app').classList.contains('panel-hidden');
 }
 setInterval(()=>{tick();refreshClock()},300);
 function paused5(){return document.hidden||el('break5').open||G.paused}

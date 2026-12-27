@@ -100,6 +100,7 @@ async function api(req,res,b){
  if(op==='poll')return view(code,id,b.version)
  const r=get('SELECT * FROM rooms WHERE code=?',code),list=members(code),seat=list.findIndex(p=>p.uid===id)
  need(r&&seat>=0,403);need(r.version===b.version,409,'وضعیت بازی تغییر کرده است.')
+ if(op==='finishNow')need(r.host===id&&r.save,403,'فقط میزبان می‌تواند بازی را پایان دهد.')
  if(!r.save)need(op==='start'&&r.host===id&&list.length>=2,409,'برای شروع حداقل دو بازیکن لازم است.')
  const save=await game(list.map(p=>p.name),r.rounds,JSON.parse(r.save),seat,b)
  need(run('UPDATE rooms SET save=?,version=version+1,updated=? WHERE code=? AND version=?',JSON.stringify(save),Date.now(),code,r.version).changes,409,'وضعیت بازی تغییر کرده است.')

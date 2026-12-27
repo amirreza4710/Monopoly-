@@ -79,8 +79,34 @@ def main():
             guest.click('.net .recent button')
             guest.wait_for_selector('.onlineTag')
             assert guest.evaluate('online.code') == code
+            expect(guest.get_by_role('button', name='پایان فوری بازی')).to_have_count(0)
+            finish = host.get_by_role('button', name='پایان فوری بازی')
+            expect(finish).to_be_in_viewport()
+            host.once('dialog', lambda dialog: dialog.dismiss())
+            finish.tap()
+            assert not host.evaluate('G.over')
+            host.once('dialog', lambda dialog: dialog.accept())
+            finish.tap()
+            for page in (host, guest):
+                expect(page.locator('#panel .hub')).to_contain_text('پایان فوری')
+                assert page.evaluate('G.over && G.winners.length === 2')
+            guest.reload()
+            guest.click('#onlineBtn')
+            expect(guest.locator('.net .recent')).to_contain_text('نتیجه')
+            guest.click('.net .recent button')
+            expect(guest.locator('#panel .hub')).to_contain_text('پایان فوری')
+
+            host.goto(url + '/')
+            host.get_by_text('تنظیمات و ترکیب‌های آماده', exact=True).click()
+            host.get_by_text('۱ انسان + ۲ ربات', exact=True).click()
+            host.get_by_text('شروع بازی', exact=True).click()
+            expect(finish).to_be_in_viewport()
+            host.once('dialog', lambda dialog: dialog.accept())
+            finish.tap()
+            expect(host.locator('#panel .hub')).to_contain_text('پایان فوری')
+            assert host.evaluate('db.history[G.id].reason === G.finish && !db.games[G.id]')
         browser.close()
-        print('PASS: invite, join, start, restart, resume')
+        print('PASS: invite, join, start, restart, resume, finish online and local')
 
 
 if __name__ == '__main__':

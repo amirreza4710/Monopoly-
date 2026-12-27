@@ -1055,7 +1055,13 @@ rngGame=mulberry32(save.random);rngBot=mulberry32(1)
 save.board.forEach(([owner,houses,mortgaged],i)=>Object.assign(BOARD[i],{owner:owner??undefined,houses,mortgaged}))
 const {op,value:v}=action,a=G.auction,offer=G.pendingOffer
 const cell=x=>Number.isInteger(x)&&x>=0&&x<40
-assert(!G.over&&G.players[id]&&!G.players[id].bankrupt)
+assert(!G.over&&G.players[id])
+if(op==='finishNow'){
+ assert(id===0)
+ finishMatch('پایان فوری')
+ return snapshotOnline()
+}
+assert(!G.players[id].bankrupt)
 if(a){
  a.active=new Set(a.active);assert(a.order[a.turnIdx]===id)
  if(op==='passBid')passBid()
