@@ -12,7 +12,7 @@ with sync_playwright() as pw:
    calls.append(d)
    route.fulfill(json={'me':{'name':'آزمایش'},'list':{'rooms':[]},'join':{'code':d.get('code'),'names':['آزمایش'],'seat':0,'host':True,'cap':4,'version':1},'poll':{'same':True}}[d['op']])
   elif path in ('','online.js','online.css'):
-   route.fulfill(path=path or 'index.html')
+   route.fulfill(path='public/' + (path or 'index.html'))
   else:route.abort()
  page.route('**/*',handle)
  page.add_init_script("""Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>window.copied=v}});Object.defineProperty(navigator,'share',{value:undefined,configurable:true,writable:true})""")
@@ -21,11 +21,11 @@ with sync_playwright() as pw:
  field=page.locator('input[name=code]')
  assert field.input_value()=='ABC1234567' and len(calls)==2
  join=page.locator('.net form button')
- field.fill('123')
+ field.fill('XYZ1234567')
  join.click()
  assert len(calls)==2 and page.inner_text('#netError')
- page.evaluate("location.hash='invite=xyz1234567'")
- page.wait_for_function("document.querySelector('input[name=code]').value==='XYZ1234567'")
+ page.evaluate("location.hash='invite=def1234567'")
+ page.wait_for_function("document.querySelector('input[name=code]').value==='DEF1234567'")
  assert not page.inner_text('#netError') and len(calls)==2
  field.fill('https://example.org/#invite=ABC1234567')
  join.click()

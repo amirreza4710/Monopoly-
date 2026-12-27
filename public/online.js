@@ -52,7 +52,7 @@ function normalizeInvite(value){
 }
 function inviteFromHash(hash=location.hash){
  const code=normalizeInvite(new URLSearchParams(hash.slice(1)).get('invite')||'')
- return /^[A-Z0-9]{10}$/.test(code)?code:''
+ return /^[A-F0-9]{10}$/.test(code)?code:''
 }
 function markInvite(){
  const hint=el('onlineBtn')?.querySelector('small')
@@ -103,8 +103,8 @@ async function shareInvite(button,link){
 function joinNet(e){
  e.preventDefault()
  const code=parseInvite(e.target.elements.code.value)
- if(!/^[A-Z0-9]{10}$/.test(code)){
-  el('netError').textContent='لینک دعوت همین سایت یا کد ۱۰ کاراکتری شامل حروف انگلیسی و رقم را وارد کنید.'
+ if(!/^[A-F0-9]{10}$/.test(code)){
+  el('netError').textContent='لینک دعوت همین سایت یا کد ۱۰ کاراکتری با ارقام و حروف A تا F را وارد کنید.'
   return
  }
  openNet('join',{code})
