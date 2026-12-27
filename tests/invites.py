@@ -1,6 +1,4 @@
-from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':360,'height':740})
@@ -26,7 +24,14 @@ with sync_playwright() as pw:
  field.fill('123')
  join.click()
  assert len(calls)==2 and page.inner_text('#netError')
- field.fill(' abc ۱۲۳۴۵۶۷ ')
+ page.evaluate("location.hash='invite=xyz1234567'")
+ page.wait_for_function("document.querySelector('input[name=code]').value==='XYZ1234567'")
+ assert not page.inner_text('#netError') and len(calls)==2
+ field.fill('https://example.org/#invite=ABC1234567')
+ join.click()
+ assert len(calls)==2 and page.inner_text('#netError')
+ assert page.evaluate("parseInvite(' abc ۱۲۳۴۵۶۷ ')")=='ABC1234567'
+ field.fill('https://monopoly.gerdoo.app/#invite=abc۱۲۳۴۵۶۷')
  join.click()
  page.wait_for_selector('#inviteCode')
  assert calls[2]['code']=='ABC1234567' and '#' not in page.url

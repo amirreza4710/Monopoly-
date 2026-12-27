@@ -41,7 +41,7 @@ async function connectRoom(){
 }
 async function lobbyNet(){
  const {rooms}=await requestGame('list')
- screenNet('اتاق‌های بازی',`<form onsubmit="joinNet(event)"><label>کد دعوت<input name="code" dir="ltr" maxlength="64" value="${inviteFromHash()}" autocomplete="off" required placeholder="کد ۱۰ کاراکتری"></label><button class="primary5">پیوستن به اتاق</button></form>
+ screenNet('اتاق‌های بازی',`<form onsubmit="joinNet(event)"><label>کد یا لینک دعوت<input name="code" dir="ltr" maxlength="512" value="${inviteFromHash()}" autocomplete="off" required placeholder="کد ۱۰ کاراکتری یا لینک دعوت"></label><button class="primary5">پیوستن به اتاق</button></form>
  <button onclick="makeNet()">＋ ساخت اتاق خصوصی</button>
  ${rooms.length?'<b>اتاق‌های من</b><div class="recent">'+rooms.map(r=>`<button onclick="openNet('join',{code:'${r.code}'})"><bdi>${r.code}</bdi> · ${r.done?'نتیجه':r.started?'ادامه بازی':'اتاق انتظار'}</button>`).join('')+'</div>':''}
  <button onclick="requestGame('logout').then(()=>loginNet()).catch(netError)">خروج از حساب</button>`)
@@ -50,8 +50,8 @@ function normalizeInvite(value){
  return value.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16))
   .replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').toUpperCase()
 }
-function inviteFromHash(){
- const code=normalizeInvite(new URLSearchParams(location.hash.slice(1)).get('invite')||'')
+function inviteFromHash(hash=location.hash){
+ const code=normalizeInvite(new URLSearchParams(hash.slice(1)).get('invite')||'')
  return /^[A-Z0-9]{10}$/.test(code)?code:''
 }
 function markInvite(){
@@ -59,7 +59,25 @@ function markInvite(){
  if(hint)hint.textContent=inviteFromHash()?'دعوت به اتاق':'ورود یا ثبت‌نام'
 }
 markInvite()
-window.addEventListener('hashchange',markInvite)
+window.addEventListener('hashchange',event=>{
+ markInvite()
+ const field=el('sheet5').querySelector('.net input[name=code]')
+ if(!field)return
+ const code=inviteFromHash()
+ if(code||field.value===inviteFromHash(new URL(event.oldURL).hash)){
+  field.value=code
+  el('netError').textContent=''
+ }
+})
+function parseInvite(value){
+ const raw=value.trim()
+ if(!/^https?:\/\//i.test(raw))return normalizeInvite(raw)
+ try{
+  const url=new URL(raw)
+  if(url.origin===location.origin&&url.pathname==='/')return inviteFromHash(url.hash)
+ }catch{}
+ return ''
+}
 async function shareInvite(button,link){
  const code=online.code
  const value=link?location.origin+'/#invite='+encodeURIComponent(code):code
@@ -84,9 +102,9 @@ async function shareInvite(button,link){
 }
 function joinNet(e){
  e.preventDefault()
- const code=normalizeInvite(e.target.elements.code.value)
+ const code=parseInvite(e.target.elements.code.value)
  if(!/^[A-Z0-9]{10}$/.test(code)){
-  el('netError').textContent='کد دعوت باید ۱۰ حرف انگلیسی یا رقم باشد.'
+  el('netError').textContent='لینک دعوت همین سایت یا کد ۱۰ کاراکتری شامل حروف انگلیسی و رقم را وارد کنید.'
   return
  }
  openNet('join',{code})
