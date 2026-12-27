@@ -41,12 +41,56 @@ async function connectRoom(){
 }
 async function lobbyNet(){
  const {rooms}=await requestGame('list')
- screenNet('اتاق‌های بازی',`<form onsubmit="joinNet(event)"><label>کد دعوت<input name="code" dir="ltr" maxlength="10" required placeholder="کد ۱۰ کاراکتری"></label><button class="primary5">پیوستن به اتاق</button></form>
+ screenNet('اتاق‌های بازی',`<form onsubmit="joinNet(event)"><label>کد دعوت<input name="code" dir="ltr" maxlength="64" value="${inviteFromHash()}" autocomplete="off" required placeholder="کد ۱۰ کاراکتری"></label><button class="primary5">پیوستن به اتاق</button></form>
  <button onclick="makeNet()">＋ ساخت اتاق خصوصی</button>
  ${rooms.length?'<b>اتاق‌های من</b><div class="recent">'+rooms.map(r=>`<button onclick="openNet('join',{code:'${r.code}'})"><bdi>${r.code}</bdi> · ${r.done?'نتیجه':r.started?'ادامه بازی':'اتاق انتظار'}</button>`).join('')+'</div>':''}
  <button onclick="requestGame('logout').then(()=>loginNet()).catch(netError)">خروج از حساب</button>`)
 }
-function joinNet(e){e.preventDefault();openNet('join',{code:e.target.elements.code.value.trim().toUpperCase()})}
+function normalizeInvite(value){
+ return value.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16))
+  .replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').toUpperCase()
+}
+function inviteFromHash(){
+ const code=normalizeInvite(new URLSearchParams(location.hash.slice(1)).get('invite')||'')
+ return /^[A-Z0-9]{10}$/.test(code)?code:''
+}
+function markInvite(){
+ const hint=el('onlineBtn')?.querySelector('small')
+ if(hint)hint.textContent=inviteFromHash()?'دعوت به اتاق':'ورود یا ثبت‌نام'
+}
+markInvite()
+window.addEventListener('hashchange',markInvite)
+async function shareInvite(button,link){
+ const code=online.code
+ const value=link?location.origin+'/#invite='+encodeURIComponent(code):code
+ try{
+  if(link&&navigator.share){
+   await navigator.share({title:'دعوت به مونوپولی ایرانی',url:value})
+   return
+  }
+ }catch(e){if(e.name==='AbortError')return}
+ try{
+  await navigator.clipboard.writeText(value)
+  button.textContent=link?'لینک کپی شد':'کد کپی شد'
+ }catch{
+  if(!button.isConnected)return
+  const field=el('inviteManual')
+  field.hidden=false
+  field.value=value
+  field.focus()
+  field.select()
+  el('netError').textContent='متن انتخاب‌شده را دستی کپی کنید.'
+ }
+}
+function joinNet(e){
+ e.preventDefault()
+ const code=normalizeInvite(e.target.elements.code.value)
+ if(!/^[A-Z0-9]{10}$/.test(code)){
+  el('netError').textContent='کد دعوت باید ۱۰ حرف انگلیسی یا رقم باشد.'
+  return
+ }
+ openNet('join',{code})
+}
 function makeNet(){
  screenNet('اتاق جدید',`<form onsubmit="event.preventDefault();openNet('create',{cap:+this.cap.value,rounds:+this.rounds.value})">
  <label>ظرفیت اتاق<select name="cap">${options([2,3,4,5,6,7,8].map(fmt),[2,3,4,5,6,7,8],4)}</select></label>
@@ -57,7 +101,11 @@ function makeNet(){
 async function openNet(op,data){
  if(netBusy)return
  netBusy=true
- try{const room=await requestGame(op,data);epoch++;showNet(room);watchNet(epoch)}
+ try{const room=await requestGame(op,data);epoch++;showNet(room);watchNet(epoch)
+  if(inviteFromHash()){
+   history.replaceState(history.state,'',location.pathname+location.search)
+   markInvite()
+  }}
  catch(e){if(e.status===401)loginNet();netError(e)}finally{netBusy=false}
 }
 function watchNet(token){
@@ -81,7 +129,9 @@ function showNet(room){
  const before=online;online=room
  if(!room.save){
   screenNet('اتاق انتظار',`<p>کد زیر را فقط برای هم‌بازی‌ها بفرستید.</p><div class="code" id="inviteCode">${room.code}</div>
-  <button onclick="navigator.clipboard.writeText(online.code).then(()=>this.textContent='کپی شد').catch(()=>this.textContent='کد را دستی کپی کنید')">کپی کد دعوت</button>
+  <div class="pair"><button onclick="shareInvite(this,false)">کپی کد دعوت</button>
+  <button onclick="shareInvite(this,true)">${navigator.share?'اشتراک لینک':'کپی لینک'}</button></div>
+  <input id="inviteManual" dir="ltr" readonly hidden aria-label="متن دعوت برای کپی دستی" onclick="this.select()">
   <small><span id="netStatus">متصل</span> · ${fmt(room.names.length)} از ${fmt(room.cap)} نفر · ${room.rounds?fmt(room.rounds)+' دور':'تا آخرین نفر'}</small>
   ${room.names.map((name,i)=>`<div class="seat" style="--seat:${PALETTE[i]}">${esc(name)}${i===0?' · میزبان':''}${i===room.seat?' · شما':''}</div>`).join('')}
   ${room.host?`<button class="primary5" onclick="sendNet('start')" ${room.names.length<2?'disabled':''}>شروع مسابقه</button>`:'<small>منتظر شروع بازی توسط میزبان…</small>'}
