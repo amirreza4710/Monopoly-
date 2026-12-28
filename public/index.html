@@ -313,9 +313,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .setup-card h1{font-size:20px;margin:0 0 6px;color:var(--accent);text-align:center}
 .setup-card .sub{text-align:center;color:var(--muted);margin:0 0 12px;font-size:12px}
 .setup-card .count{color:var(--accent);font-weight:bold}
-.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.presets button{flex:1 1 auto;font-size:11.5px;font-weight:700;padding:7px 8px;background:var(--sec-bg);color:var(--sec-text);border-radius:8px}
-.presets button:hover{filter:brightness(1.12)}
 .setup-opts{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px;font-size:12px}
 .setup-chk{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)}
 .setup-seed{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -329,11 +326,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
   border-radius:6px;padding:7px 10px;font-family:inherit;font-size:13px
 }
 .player-row input[type=text]:focus{outline:none;border-color:var(--accent)}
-.bot-toggle{
-  background:var(--chip-bg);color:var(--chip-text);border:1px solid var(--border);padding:6px 10px;
-  font-size:12px;white-space:nowrap;border-radius:6px;font-weight:700
-}
-.bot-toggle.on{background:var(--info);color:#fff;border-color:var(--info)}
 .shape-btn{
   background:var(--chip-bg);border:1px solid var(--border);border-radius:6px;padding:2px 4px;
   display:flex;align-items:center;justify-content:center;height:34px;min-width:34px
@@ -344,7 +336,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .color-swatch:hover{transform:scale(1.15)}
 .color-swatch.selected{border-color:var(--text);box-shadow:0 0 0 2px var(--accent-soft)}
 .color-swatch.taken{opacity:.25;cursor:not-allowed}
-.remove-btn{background:var(--danger);color:#fff;padding:5px 9px;font-size:12px;border-radius:6px;font-weight:800}
 .setup-buttons{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .setup-buttons button{flex:1 1 120px;padding:12px;font-size:14px;font-weight:800;border-radius:8px;background:var(--accent);color:var(--accent-ink)}
 .setup-buttons button.secondary{background:var(--sec-bg);color:var(--sec-text)}
@@ -618,7 +609,19 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
     <header class="cover">
       <h1>مونوپولی ایرانی</h1>
       <button class="cover-settings" aria-label="تنظیمات" onclick="openSettings()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#settings"/></svg></button>
+      <button id="accountBtn" hidden aria-label="حساب و بازی‌های من" aria-haspopup="dialog" aria-controls="library" onclick="el('library').showModal()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#account"/></svg></button>
     </header>
+    <dialog id="library" aria-labelledby="libraryTitle">
+      <header><strong id="libraryTitle">حساب و بازی‌های من</strong><button aria-label="بستن"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#close"/></svg></button></header>
+      <div id="resumeRow" class="resume-row hidden"></div>
+<div class="nav5">
+ <button onclick="profilePage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg>پروفایل و سوابق</button>
+ <button onclick="savesPage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#dice"/></svg>بازی‌های من</button>
+ <button onclick="backupPage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#cloud"/></svg>پشتیبان‌گیری</button>
+</div>
+
+      <button id="accountAction" class="path-text" onclick="Journey.account()">بازگشت به ورود</button>
+    </dialog>
     <div id="entry" class="path-page">
       <div class="seal" aria-hidden="true"><svg class="glyph"><use href="/assets/icons.svg#dice"/></svg></div>
       <h2 id="entryTitle">پای میز خوش اومدی</h2>
@@ -629,17 +632,9 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
     </div>
     <section id="modes" class="path-page" hidden>
       <h2 id="modeTitle">با کی بازی می‌کنی؟</h2>
-      <div id="resumeRow" class="resume-row hidden"></div>
       <button id="soloMode" class="path-choice" onclick="Journey.local('solo')"><svg class="glyph"><use href="/assets/icons.svg#dice"/></svg><span>تنهایی<small>با ربات‌ها بازی کن</small></span></button>
       <button id="groupMode" class="path-choice" onclick="Journey.local('group')"><svg class="glyph"><use href="/assets/icons.svg#users"/></svg><span>دورهمی<small>نوبتی روی همین دستگاه</small></span></button>
       <button id="onlineBtn" class="path-choice" onclick="Journey.network()"><svg class="glyph"><use href="/assets/icons.svg#cloud"/></svg><span>آنلاین<small>اتاق بساز یا با کد دعوت وارد شو</small></span></button>
-      <details id="library"><summary>بازی‌های من و سوابق</summary><div class="nav5">
- <button onclick="profilePage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg>پروفایل و سوابق</button>
- <button onclick="savesPage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#dice"/></svg>بازی‌های من</button>
- <button onclick="backupPage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#cloud"/></svg>پشتیبان‌گیری</button>
-</div>
-</details>
-      <button id="accountAction" class="path-text" onclick="Journey.account()">بازگشت به ورود</button>
     </section>
     <section id="localPath" class="path-page" hidden>
       <button id="pathBack" class="path-text" onclick="Journey.back()">بازگشت</button>
@@ -670,6 +665,17 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
       </div>
     </div>
     <div id="levelBox" hidden><label for="levelAll">مهارت ربات‌ها</label><select id="levelAll" onchange="Journey.level(this.value)"></select></div>
+    <div id="soloPace">
+      <div id="pace" role="group" aria-labelledby="paceTitle">
+        <span id="paceTitle">ریتم بازی</span>
+        <div class="seg">
+          <button id="normalPace" onclick="el('fastEndChk').checked=false;ruleSummary()">عادی</button>
+          <button id="quickPace" onclick="el('fastEndChk').checked=true;ruleSummary()">پایان سریع</button>
+        </div>
+        <input type="checkbox" id="fastEndChk" hidden>
+        <small id="paceHint" aria-live="polite"></small>
+      </div>
+    </div>
     <div id="playerCount" aria-live="polite"></div>
     <div id="pathActions">
       <button class="path-main" id="pathNext" onclick="Journey.next()"></button>
@@ -677,39 +683,29 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
     </div>
     <div id="editor" hidden>
     <div id="playerRows"></div>
-    <div class="rule5"><div><b>قوانین مسابقه</b><div id="ruleSummary"></div></div><button onclick="rulesPage()">تنظیم قوانین</button></div>
+    <label class="setup-chk" id="handoffOption">
+      <input type="checkbox" id="hotseatChk" checked>تحویل گوشی بین نوبت‌ها
+    </label>
     <input id="matchTitle" maxlength="45" placeholder="نام مسابقه (اختیاری)" aria-label="نام مسابقه">
-    <details><summary>تنظیمات و ترکیب‌های آماده</summary>
-    <div class="presets">
-      <button onclick="usePreset('solo')">۱ انسان + ۲ ربات</button>
-      <button onclick="usePreset('solo4')">۱ انسان + ۳ ربات</button>
-      <button onclick="usePreset('all-humans')">۲ انسان</button>
-    </div>
+    <details id="advancedRules"><summary>قوانین پیشرفته</summary>
+    <div id="groupPace"></div>
+    <div class="rule5"><div><b>قوانین مسابقه</b><div id="ruleSummary"></div></div><button onclick="rulesPage()">تنظیم قوانین</button></div>
     <div class="setup-opts">
       <label class="setup-chk">
         <input type="checkbox" id="fairDiceChk" checked>
         تاس متوازن · هر بازیکن در هر ۳۶ پرتاب، هر حالت دو تاس را یک بار می‌بیند.
       </label>
       <label class="setup-chk">
-        <input type="checkbox" id="fastEndChk">
-        پایان سریع · با ۱٬۰۰۰ هزار تومان شروع کن. اجاره‌ها ۱٫۵ برابرند.
-      </label>
-      <label class="setup-chk">
         <input type="checkbox" id="auctionChk" checked>
         مزایده · اگر ملک را نخری، همه می‌توانند پیشنهاد بدهند.
       </label>
-      <label class="setup-chk">
-        <input type="checkbox" id="hotseatChk" checked>
-        تحویل گوشی · بین نوبت‌ها صفحهٔ بازی پنهان شود.
-      </label>
       <div class="setup-seed">
-        <label>دانه تصادفی (اختیاری):</label>
+        <label for="seedInput">دانه تصادفی (اختیاری)</label>
         <input id="seedInput" type="text" inputmode="numeric" placeholder="تصادفی" maxlength="12">
       </div>
     </div>
     </details>
     <div class="setup-buttons">
-      <button class="secondary" onclick="addPlayerRow(false)" id="addHuman">＋ افزودن بازیکن</button>
       <button onclick="startGame()">شروع بازی</button>
     </div>
     </div>
@@ -750,25 +746,31 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
      aria-label="تنظیمات" onclick="if(event.target===this) closeSettings()">
   <div class="modal-card settings-card">
     <div class="settings-head">
-      <h2>⚙️ تنظیمات</h2>
-      <button class="icon-btn" onclick="closeSettings()" title="بستن" aria-label="بستن">✕</button>
+      <h2><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#settings"/></svg> تنظیمات</h2>
+      <button class="icon-btn" onclick="closeSettings()" title="بستن" aria-label="بستن"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#close"/></svg></button>
     </div>
     <div class="settings-body">
       <div class="settings-section">
-        <div class="settings-label">رنگ و ظاهر</div>
+        <div class="settings-label"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#palette"/></svg> رنگ و ظاهر</div>
         <div class="theme-grid" id="themeGrid"></div>
       </div>
       <div class="settings-section">
-        <div class="settings-label">صدا</div>
-        <div id="hapticRow" hidden><label><input type="checkbox" id="hapticCheck" onchange="Settings.haptics=this.checked;Settings.save();Settings.refreshUI()"> لرزش کوتاه</label></div>
-        <label class="switch">
-          <input type="checkbox" id="setSound" onchange="Settings.setSound(this.checked)">
-          <span class="switch-track"><span class="switch-thumb"></span></span>
-          <span class="switch-text" id="setSoundText">روشن</span>
-        </label>
+        <div class="settings-label"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#sound"/></svg> صدا و لرزش</div>
+        <div class="feedback-switches">
+          <label class="switch">
+            <input type="checkbox" id="setSound" aria-label="صدا" onchange="Settings.setSound(this.checked)">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span>صدا</span><span class="switch-text" id="setSoundText"></span>
+          </label>
+          <label id="hapticRow" class="switch" hidden>
+            <input type="checkbox" id="hapticCheck" aria-label="لرزش کوتاه" onchange="Settings.haptics=this.checked;Settings.save();Settings.refreshUI()">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span>لرزش کوتاه</span><span class="switch-text" id="hapticText"></span>
+          </label>
+        </div>
       </div>
       <div class="settings-section">
-        <div class="settings-label">سرعت حرکت</div>
+        <div class="settings-label"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#speed"/></svg> سرعت حرکت</div>
         <div class="seg" id="speedSeg">
           <button data-speed="1" onclick="Settings.setSpeed(1)">خیلی سریع</button>
           <button data-speed="2" onclick="Settings.setSpeed(2)">سریع</button>
@@ -777,7 +779,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
         </div>
       </div>
       <div class="settings-section">
-        <label for="boardScale" class="settings-label">عرض صفحهٔ بازی</label>
+        <label for="boardScale" class="settings-label"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#width"/></svg> عرض صفحهٔ بازی</label>
         <div class="size-control">
           <output id="scaleText" for="boardScale"></output>
           <input type="range" min="60" max="200" step="5" dir="ltr" id="boardScale" oninput="Settings.setBoardSize(this.value)">
@@ -785,14 +787,14 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
         </div>
       </div>
       <div class="settings-section">
-        <div class="settings-label">📐 چیدمان</div>
+        <div class="settings-label"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#layout"/></svg> چیدمان</div>
         <div class="settings-row">
           <button class="pbtn sec" onclick="togglePanelSmart()">نمایش/مخفی پنل</button>
           <button class="pbtn sec" onclick="toggleFullscreen()">تمام‌صفحه</button>
         </div>
       </div>
       <div class="settings-section">
-        <div class="settings-label">🔄 بازی</div>
+        <div class="settings-label"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#dice"/></svg> بازی</div>
         <div class="settings-row">
           <button class="pbtn warn" onclick="if(confirm('بازی جدید شروع شود؟')){closeSettings(); newGame();}">بازی جدید</button>
           <button class="pbtn sec" onclick="closeSettings(); openStats()">آمار</button>
@@ -2725,15 +2727,13 @@ function renderPlayerRows(){
       const cls = 'color-swatch' + (isSel ? ' selected' : '') + (isTaken && !isSel ? ' taken' : '');
       return `<button class="${cls}" aria-label="رنگ ${fmt(PALETTE.indexOf(c)+1)}" aria-pressed="${isSel}" ${isTaken&&!isSel?'disabled':''} style="background:${c}" onclick="setColor(${i},'${c}')"></button>`;
     }).join('');
-    const removeBtn = p.isBot || humanCount() > 1
-      ? `<button class="remove-btn" onclick="removePlayer(${i})" title="حذف">✕</button>` : '';
     return `
       <div class="player-row">
-        <input type="text" value="${esc(p.name)}" oninput="setName(${i}, this.value)" placeholder="نام بازیکن" maxlength="20">
-        <button class="bot-toggle${p.isBot ? ' on' : ''}" onclick="toggleBot(${i})">${p.isBot ? '🤖 ربات' : '🧑 انسان'}</button>
+        <input type="text" value="${esc(p.name)}" oninput="setName(${i}, this.value)" aria-label="${p.isBot?'نام ربات':'نام بازیکن'} ${fmt(i+1)}" placeholder="نام بازیکن" maxlength="20">
+        ${p.isBot?'<span class="bot-label">ربات</span>':''}
         <button class="shape-btn" onclick="cycleShape(${i})" title="مهره: ${SHAPE_NAMES[p.shape] || ''}">${tokenSVG(p, false)}</button>
         <div class="color-picker">${swatches}</div>
-        ${removeBtn}${playerTools(p,i)}
+        ${playerTools(p,i)}
       </div>`;
   }).join('');
   const count = document.getElementById('playerCount');
@@ -2742,8 +2742,8 @@ function renderPlayerRows(){
   el('minusHuman').disabled=humans<= (el('localPath').dataset.kind==='group'?2:1);
   el('botCount').textContent=fmt(bots);
   el('minusBot').disabled = bots <= (el('localPath').dataset.kind==='solo'?1:0);
-  for (const id of ['addBot','addHuman','plusHuman']) document.getElementById(id).disabled = playerConfig.length >= PALETTE.length;
-  count.textContent = fmt(humans)+' بازیکن و '+fmt(bots)+' ربات · '+fmt(playerConfig.length)+' از ۸ نفر';
+  for (const id of ['addBot','plusHuman']) document.getElementById(id).disabled = playerConfig.length >= PALETTE.length;
+  count.textContent = fmt(humans)+' بازیکن'+(bots?' و '+fmt(bots)+' ربات':'')+' · '+fmt(playerConfig.length)+' از ۸ نفر';
   document.getElementById('setupError').textContent = '';
   if(playerConfig.length===1) showError('برای بازی تک‌نفره یک ربات اضافه کنید.');
 }
@@ -2775,9 +2775,6 @@ function cycleShape(i){
   }
   renderPlayerRows();
 }
-function toggleBot(i){
-  if(!playerConfig[i].isBot && humanCount()===1) return showError('حداقل یک بازیکن انسانی لازم است.');
-  playerConfig[i].isBot = !playerConfig[i].isBot; renderPlayerRows(); }
 function addPlayerRow(isBot=true, refresh=true){
   if (playerConfig.length >= PALETTE.length){ showError('حداکثر ۸ بازیکن'); return; }
   const usedColors = playerConfig.map(p => p.color);
@@ -3301,6 +3298,7 @@ const Settings = {
     TableAudio.configure(this.sound,this.haptics);
     el('hapticRow').hidden=!navigator.vibrate;
     el('hapticCheck').checked=this.haptics;
+    el('hapticText').textContent=this.haptics?'روشن':'خاموش';
     el('floatMute').innerHTML=TableUI.icon(this.sound?'sound':'mute');
     el('floatMute').setAttribute('aria-pressed',String(this.sound));
     const percent = Math.round(this.boardSize * 100);
@@ -3874,6 +3872,10 @@ function useRules(r){
 }
 function ruleSummary(){
  const r=activeRules();
+ const quick=el('fastEndChk').checked;
+ el('normalPace').setAttribute('aria-pressed',String(!quick));
+ el('quickPace').setAttribute('aria-pressed',String(quick));
+ el('paceHint').textContent='سرمایهٔ شروع '+fmt(r.cash)+' هزار تومان · اجاره '+fmt(r.rent)+' برابر';
  el('ruleSummary').textContent='سرمایه '+fmt(r.cash)+'  ·  اجاره ×'+fmt(r.rent)+'  ·  '+(r.end==='last'?'تا آخرین نفر':fmt(r.limit)+(r.end==='time'?' دقیقه':' دور'));
 }
 function rulesPage(r=activeRules()){
@@ -4050,6 +4052,7 @@ function resumeGame(id){
 function refreshResumeRow(){
  const s=Object.values(db.games).sort((a,b)=>b.time-a.time)[0],row=el('resumeRow');
  row.classList.toggle('hidden',!s);
+ el('accountBtn').classList.toggle('has-save',!!s);
  row.innerHTML=s?`<button class="resume-btn" onclick="resumeGame('${s.state.id}')"><span>ادامه بازی</span><small><bdi>${esc(s.state.title)}</bdi> · نوبت ${fmt(s.state.turn)}</small></button>`:'';
 }
 function popup(title,content){
@@ -4392,6 +4395,6 @@ const Journey=createJourney({
   login:loginNet, lobby:lobbyNet, connect:connectRoom, error:netError, popup, dismiss,
   me:()=>requestGame('me'), logout:async()=>{await requestGame('logout');netName=''},
   running:()=>running, preset:usePreset, players:()=>playerConfig, render:renderPlayerRows,
-  skills, start:startGame, addBot:()=>addPlayerRow(true)
+  skills, start:startGame, summary:ruleSummary
 })
 </script></body></html>

@@ -11,7 +11,7 @@ def check(page, url):
 
     page.goto(url)
     page.tap('#guest')
-    page.tap('#library summary')
+    page.tap('#accountBtn')
     button('پشتیبان‌گیری').tap()
     expect(page.locator('#sheet5 strong')).to_have_text('پشتیبان‌گیری و بازیابی')
     button('بستن').tap()
@@ -23,7 +23,7 @@ def check(page, url):
         page.locator('#panel .bar5').get_by_text('خانه', exact=True).tap()
 
     page.reload()
-    page.tap('#library summary')
+    page.tap('#accountBtn')
     button('بازی‌های من').tap()
     cards = page.locator('.saved-game')
     expect(cards).to_have_count(2)
@@ -37,7 +37,7 @@ def check(page, url):
     delete.tap()
     expect(cards).to_have_count(1)
     page.reload()
-    page.tap('#library summary')
+    page.tap('#accountBtn')
     button('بازی‌های من').tap()
     expect(cards).to_have_count(1)
     expect(cards).to_contain_text('بازی دوم')

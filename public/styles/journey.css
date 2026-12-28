@@ -10,7 +10,6 @@
 .path-choice small,#modes #onlineBtn small{display:block;color:var(--muted);font:500 14px/1.65 Vazirmatn,sans-serif}
 .path-choice .glyph,#modes #onlineBtn .glyph{width:30px;height:30px;color:var(--gold)}
 .path-choice:hover,.path-alt:hover{border-color:var(--gold)}
-#library summary{padding:13px;color:var(--text);cursor:pointer;font-weight:700}
 #pathBack{display:block;margin:-10px 0 0}
 #localPath[data-kind=solo] .roster{grid-template-columns:1fr}
 #localPath[data-kind=solo] .counter{max-width:240px;width:100%;margin:auto}
@@ -20,7 +19,6 @@
 #levelAll,#demoForm input{background:var(--card-bg);color:var(--text);border:1px solid var(--border);border-radius:12px;font:inherit;font-size:16px;padding:8px 14px;min-height:48px}
 #demoForm input{display:block;width:100%;margin:10px 0}
 #editor{text-align:right}
-#editor .setup-buttons{bottom:0}
 #sheet5:has(.auth-form) header strong{font:400 24px Lalezar,Vazirmatn,sans-serif}
 #sheet5 .auth-form .intro{background:#134c4d url(/assets/isfahan.svg) center bottom/cover;aspect-ratio:3.12;border-radius:14px}
 #sheet5 .auth-form input{min-height:48px;font-size:16px}
@@ -34,3 +32,21 @@
   .setup-card>.path-page:not([hidden]){animation:enterPage .2s ease-out}
   @keyframes enterPage{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 }
+
+/* The account control sits inside the sun on the illustrated cover. */
+#accountBtn{position:absolute;top:40%;left:22.5%;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#f6c576;border:1px solid #ffe5a9;color:#12373b;box-shadow:0 0 0 2px #143946aa;font-size:17px}
+#accountBtn.has-save::after{content:'';position:absolute;top:0;right:1px;width:9px;height:9px;background:#126457;border:2px solid white;border-radius:50%}
+#library{width:min(360px,92vw);padding:16px;text-align:center}
+#library header{display:flex;align-items:center;justify-content:space-between;font:400 22px Lalezar,Vazirmatn,sans-serif;margin-bottom:12px}
+#library .nav5{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0}
+#library .nav5 button{width:100%;justify-content:start;flex-direction:row;min-height:50px;font-size:15px;padding-inline:14px}
+#library .resume-btn{width:100%}
+#library #accountAction{width:100%;margin-top:4px}
+#pace{display:grid;gap:8px;text-align:right;margin-block:16px}
+#paceTitle{font-size:15px;font-weight:700}
+#pace button{min-height:44px;font-size:15px}
+#pace button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#paceHint{color:var(--muted);text-align:center;font-size:13px}
+#handoffOption,#advancedRules summary{font-size:15px;min-height:44px}
+#advancedRules summary{color:var(--text);font-weight:700}
+.bot-label{color:var(--muted);padding-inline:6px}

@@ -34,14 +34,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .counter output{font-weight:800;font-size:18px}
 .counter button{height:44px;padding:0;font-size:21px;border-radius:50%}
 .counter button:first-of-type{background:var(--accent);color:var(--accent-ink)}
-#matchTitle,.player-row input[type=text],.player-row select,.player-row button:not(.color-swatch),.rule5 button,.nav5 button,dialog button,.settings-card button,.gate-btn,.presets button {min-height:44px;border-radius:var(--r2)}
+#matchTitle,.player-row input[type=text],.player-row select,.player-row button:not(.color-swatch),.rule5 button,.nav5 button,dialog button,.settings-card button,.gate-btn {min-height:44px;border-radius:var(--r2)}
 #matchTitle,.player-row input[type=text],.player-row select {font-size:16px}
-.player-row .shape-btn,.player-row .remove-btn {min-width:44px}
-.remove-btn,.saved-actions .delete-save{background:var(--sec-bg);color:var(--danger-text)}
+.player-row .shape-btn {min-width:44px}
+.saved-actions .delete-save{background:var(--sec-bg);color:var(--danger-text)}
 .color-picker{flex:1 0 100%;justify-content:space-between;gap:2px}
 .color-swatch{width:clamp(25px,7vw,32px);height:clamp(25px,7vw,32px)}
 .color-swatch.selected{outline:2px solid var(--text);outline-offset:1px;border-color:var(--panel-bg)}
-.bot-toggle.on,.hbtn.buy,.pbtn.buy{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.hbtn.buy,.pbtn.buy{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
 .nav5 {margin-block:16px}
 .nav5 button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:58px;padding:8px;font-size:13px}
 .nav5 .glyph{color:var(--accent)}
@@ -151,3 +151,11 @@ button.icon-btn .glyph,.cover-settings .glyph,#floatMute .glyph{margin:0}
 #app .card3d .hub .hub-money{color:#baf1d8}
 #app .card3d .hub .hub-name{color:#fff}
 #app .card3d .hub .hbtn.sec{color:var(--sec-text)}
+
+.settings-head h2,.settings-label{display:flex;align-items:center;gap:8px}
+.settings-head h2{font:400 22px Lalezar,Vazirmatn,sans-serif}
+.settings-label{font-size:14px;color:var(--text);letter-spacing:normal}
+.settings-label .glyph,.settings-head .glyph{color:var(--accent);width:21px;height:21px}
+.feedback-switches{display:flex;flex-wrap:wrap;gap:4px 20px}
+.feedback-switches .switch{min-height:44px;font-size:14px;font-weight:700}
+.switch input:focus-visible + .switch-track{outline:2px solid var(--gold);outline-offset:3px}
