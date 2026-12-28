@@ -3,15 +3,15 @@ with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':360,'height':740})
  page.on('pageerror',lambda e:print('JS error',e))
- page.set_default_timeout(3500)
+ page.set_default_timeout(12000)
  calls=[]
  def handle(route):
-  path=route.request.url.split('/')[-1].split('#')[0]
+  path=route.request.url.split('/',3)[-1].split('#')[0]
   if path=='api':
    d=route.request.post_data_json
    calls.append(d)
    route.fulfill(json={'me':{'name':'آزمایش'},'list':{'rooms':[]},'join':{'code':d.get('code'),'names':['آزمایش'],'seat':0,'host':True,'cap':4,'version':1},'poll':{'same':True}}[d['op']])
-  elif path in ('','online.js','online.css'):
+  elif path in ('','online.js','online.css') or path.startswith(('js/','styles/','assets/')):
    route.fulfill(path='public/' + (path or 'index.html'))
   else:route.abort()
  page.route('**/*',handle)

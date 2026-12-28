@@ -56,6 +56,8 @@ function inviteFromHash(hash=location.hash){
 }
 function markInvite(){
  const hint=el('onlineBtn')?.querySelector('small')
+ if(hint&&inviteFromHash())el('resumeRow').before(el('onlineBtn'))
+ else if(hint)el('resumeRow').after(el('onlineBtn'))
  if(hint)hint.textContent=inviteFromHash()?'دعوت به اتاق':'ورود یا ثبت‌نام'
 }
 markInvite()
@@ -184,7 +186,18 @@ function showNet(room){
  if(G.auction)renderAuctionModal()
  if(G.pendingOffer?.toId===room.seat)showOfferModal(G.pendingOffer)
  if(G.pending&&room.seat===G.current)focus5(G.pending.pos)
- if(before?.save&&G.dice&&G.players[G.current].stats.rolls>before.save.state.players[G.current].stats.rolls)playDiceSound()
+ if(before?.save&&before.code===room.code&&room.version>before.version){
+  const old=before.save.state
+  const changed=fn=>G.players.some((p,i)=>fn(p,old.players[i]))
+  if(G.over&&!old.over)cue('victory')
+  else if(G.auction&&!old.auction)cue('auction')
+  else if(changed((p,q)=>p.jail&&!q.jail))cue('jail')
+  else if(changed((p,q)=>(p.stats.purchases||0)>(q.stats.purchases||0)))cue('buy')
+  else if(changed((p,q)=>p.stats.cards>q.stats.cards))cue('card')
+  else if(changed((p,q)=>(p.stats.income||0)>(q.stats.income||0)))cue('rent')
+  else if(changed((p,q)=>p.stats.rolls>q.stats.rolls))cue('dice')
+  else if(old.current!==G.current)cue('turn')
+ }
 }
 async function sendNet(op,value){
  if(netBusy||!online)return
@@ -224,4 +237,14 @@ for(const op of ['doRoll','resolveBuy','endTurn','buildHouse','mortgageProp','un
   }
   return sendNet(op,value)
  }
+}
+
+function rematchRoom(){
+ if(!netGame()||!G.over)return
+ const {cap,rounds}=online
+ exitNet()
+ makeNet()
+ const form=el('sheet5').querySelector('form')
+ form.elements.cap.value=cap
+ form.elements.rounds.value=rounds
 }

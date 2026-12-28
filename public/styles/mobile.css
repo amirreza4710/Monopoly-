@@ -1,0 +1,45 @@
+body{height:100dvh}
+.setup-overlay {padding:max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#stop5{bottom:max(12px,env(safe-area-inset-bottom));min-height:44px}
+@media(max-width:650px){
+ .setup-card{padding:12px;scrollbar-gutter:auto}
+ .cover{margin:-12px -12px 14px;min-height:112px}
+ .cover-settings{left:5px;top:4px}
+ .setup-buttons{bottom:-12px;padding:9px 0}
+ .nav5 button{flex-direction:column;padding:5px 2px;font-size:12px}
+ .roster,.player-row{padding:9px}
+ .rule5{padding:10px}
+ .local-title{font-size:16px}
+ .player-row input[type=text]{flex-basis:76px}
+ #humanCounts{display:grid;grid-template-columns:repeat(4,1fr)}
+ .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .seg button{padding:6px 3px}
+ #app input:not([type=checkbox]),dialog input:not([type=checkbox]),.modal-card input:not([type=checkbox]){font-size:16px}
+ .hub-actions .hbtn{font-size:13px;padding:6px 9px}
+ .hub-actions .glyph{width:16px}
+ .panel .buttons{position:sticky;top:0;bottom:0;z-index:4;background:var(--panel-bg);padding:4px 0}
+ #boardWrap #cameraBar{bottom:2px;top:auto!important;gap:6px;background:var(--panel-bg);border-radius:14px;padding:2px}
+ #cameraBar button{font-size:12px}
+ #boardWrap.focusing #cameraBar,.board-wrap:has(.card3d.detail) #cameraBar{visibility:hidden}
+ .modal-card,.settings-card {max-height:90dvh;overflow-y:auto}
+}
+@media(orientation:portrait){
+ #app:not(.panel-hidden){grid-template-rows:minmax(0,1fr) minmax(0,clamp(240px,calc(100dvh - 100vw - 20px),55dvh))}
+ #app .panel{max-height:none;padding:8px;gap:6px}
+ .panel .turn-card{order:-1}
+ .panel .buttons{order:-1}
+ .panel .panel-head{order:-2}
+ .panel .dice-row{display:none}
+ .panel .bar5 button{padding:5px 10px}
+ .panel .title small{display:none}
+ .panel .panel-head{gap:4px}
+ .panel .onlineTag{order:1}
+ .panel .players-list,.panel .news{order:2}
+ .panel .hub.results{order:-1}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #app:not(.panel-hidden){grid-template-columns:clamp(256px,40vw,330px) 1fr}
+ .panel .buttons{position:sticky;bottom:0;z-index:3;background:var(--panel-bg)}
+ .panel .title small{display:none}
+ .gate-card{max-height:94dvh;overflow:auto;padding:12px}
+}

@@ -3,7 +3,9 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {DatabaseSync}=require('node:sqlite'),crypto=require('node:crypto'),game=require('./game.cjs')
 const scrypt=require('node:util').promisify(crypto.scrypt)
 const dir=process.env.DATA_DIR||'/data',port=Number(process.env.PORT||8080)
-const local=process.env.LOCAL_TEST==='1',origin=local?'http://127.0.0.1:'+port:'https://monopoly.gerdoo.app'
+const local=process.env.LOCAL_TEST==='1'
+const previewHost=local && process.env.CODEX_PREVIEW_HOST
+const origin=previewHost?'https://'+previewHost:local?'http://127.0.0.1:'+port:'https://monopoly.gerdoo.app'
 if(!local&&!fs.readFileSync('/proc/self/mountinfo','utf8').split('\n').some(row=>row.split(' ')[4]===dir))throw Error('Persistent disk is not mounted')
 fs.mkdirSync(dir,{recursive:true})
 const db=new DatabaseSync(path.join(dir,'game.sqlite'))
@@ -43,7 +45,7 @@ async function auth(b,res,previous){
  const sid=crypto.randomBytes(32).toString('hex')
  run('DELETE FROM sessions WHERE key=?',previous)
  run('INSERT INTO sessions VALUES(?,?,?)',hash(sid),u.id,Date.now()+ttl*1000)
- res.setHeader('Set-Cookie',cookie+'='+sid+'; Max-Age='+ttl+'; Path=/; HttpOnly; SameSite=Lax'+(local?'':'; Secure'))
+ res.setHeader('Set-Cookie',cookie+'='+sid+'; Max-Age='+ttl+'; Path=/; HttpOnly; SameSite=Lax'+(local&&!previewHost?'':'; Secure'))
  return {name}
 }
 const members=code=>all('SELECT name,seat,uid FROM seats JOIN accounts ON accounts.id=uid WHERE code=? ORDER BY seat',code)
@@ -73,7 +75,7 @@ async function api(req,res,b){
  const id=user.id;limit('uid:'+id,200)
  if(op==='logout'){
   run('DELETE FROM sessions WHERE key=?',prev)
-  res.setHeader('Set-Cookie',cookie+'=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax'+(local?'':'; Secure'))
+  res.setHeader('Set-Cookie',cookie+'=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax'+(local&&!previewHost?'':'; Secure'))
   return {}
  }
  if(op==='list')return {rooms:all('SELECT rooms.code,rounds,save IS NOT NULL AS started,json_extract(save,\'$.state.over\') AS done FROM rooms JOIN seats USING(code) WHERE uid=? ORDER BY updated DESC LIMIT 50',id)}
@@ -107,6 +109,9 @@ async function api(req,res,b){
  return view(code,id)
 }
 const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','favicon.ico':'image/x-icon','icon.png':'image/png','mark.svg':'image/svg+xml','online.js':'text/javascript;charset=utf-8','online.css':'text/css;charset=utf-8'}))
+for(const file of ['tokens','components','mobile'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
+for(const file of ['audio','motion','presentation'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
+for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')
 http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('X-Frame-Options','DENY')
@@ -132,4 +137,4 @@ http.createServer(async(req,res)=>{
   if(!e.status)console.error(e.name,e.code,e.stack?.split('\n')[1])
   send(res,{error:e.status?e.message:'ذخیره انجام نشد. دوباره امتحان کنید.'},e.status||500)
  }
-}).listen(port,local?'127.0.0.1':'0.0.0.0',()=>console.log('ready',port))
+}).listen(port,local&&!previewHost?'127.0.0.1':'0.0.0.0',()=>console.log('ready',port))
