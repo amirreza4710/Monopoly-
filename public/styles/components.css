@@ -1,3 +1,8 @@
+@font-face{font-family:Lalezar;src:url(/assets/lalezar.woff2) format("woff2");font-display:swap}
+.cover h1,.local-title b,.gate-title,.panel .title,.hub-logo,.rule5 b,#onlineBtn{font-family:Lalezar,Vazirmatn,sans-serif;font-weight:400}
+.local-title b,#onlineBtn,.panel .title{font-size:20px}
+#onlineBtn small,.hub-logo small,.panel .title small{font-family:Vazirmatn,sans-serif}
+#onlineBtn small{font-weight:600}
 body {font-variant-numeric:tabular-nums;line-height:1.55}
 .glyph {width:1.35em;height:1.35em;vertical-align:middle;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none;flex:none}
 button .glyph:not(:only-child),.hub-logo .glyph {margin-inline-end:6px}
@@ -6,7 +11,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .setup-overlay,body {background:linear-gradient(color-mix(in srgb,var(--bg) 89%,transparent),color-mix(in srgb,var(--bg) 94%,transparent)),url(/assets/tile.svg),var(--bg)}
 .setup-card {padding:var(--s5);font-size:var(--body);max-width:620px;border-radius:var(--r4);box-shadow:var(--shade-modal);scrollbar-gutter:stable}
 .cover {position:relative;margin:-24px -24px 20px;isolation:isolate;min-height:146px;aspect-ratio:3.12;background:#143946 url(/assets/isfahan.svg) center bottom/cover no-repeat;border-bottom:3px solid var(--brass)}
-.cover h1 {position:absolute;right:8%;top:22%;font-weight:900;font-size:clamp(21px,5vw,34px);color:#fff3d8;text-shadow:0 2px 5px #143946}
+.cover h1 {position:absolute;right:8%;top:4%;margin:0;line-height:1.35;font-size:clamp(24px,6.7vw,39px);color:#fff3d8;text-shadow:0 2px 5px #143946}
 .cover-settings {position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:50%;background:#112e36de;border:1px solid #ffe5a94d;color:#fff4d8;font-size:16px}
 #onlineBtn,#sheet5 .net .intro {background:#104f4b;color:#fff9eb;border:1px solid #bb9552;box-shadow:var(--shade-card);min-height:55px}
 #onlineBtn:before{display:none}
@@ -16,16 +21,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #sheet5 .net .failure{color:var(--danger-text)}
 .onlineTag {background:var(--accent-soft);color:var(--accent);font-weight:700}
 .local-title {display:flex;align-items:center;gap:var(--s3);margin:18px 0 10px;font-size:var(--heading)}
-.local-title:after{content:'';height:1px;background:var(--border);flex:1}
-.local-title span {order:1;color:var(--muted);font-size:var(--small)}
+#playerCount{margin-inline-start:auto;color:var(--muted);font-size:14px}
 .roster,.player-row,.rule5,.setup-opts,.saved-game,.modal-card,dialog,.settings-card,.gate-card {border-radius:var(--r3)}
 .roster,.player-row {padding:var(--s3);margin:0 0 10px;box-shadow:var(--shade-card)}
 .player-row {gap:8px}
-.roster b,.rule5 b{font-size:14px}
-#humanCounts {margin:8px 0}
-#humanCounts button{min-height:44px}
-#playerCount{margin:8px 0 0;font-size:13px}
-#matchTitle,.player-row input[type=text],.player-row select,.player-row button:not(.color-swatch),.bot-line button,.rule5 button,.nav5 button,dialog button,.settings-card button,.gate-btn,.presets button {min-height:44px;border-radius:var(--r2)}
+.roster b{font-size:14px}
+.rule5 b{font-size:18px}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.counter{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;row-gap:6px}
+.counter:first-child{border-inline-end:1px solid var(--border);padding-inline-end:12px}
+.counter b{grid-column:1/-1}
+.counter output{font-weight:800;font-size:18px}
+.counter button{height:44px;padding:0;font-size:21px;border-radius:50%}
+.counter button:first-of-type{background:var(--accent);color:var(--accent-ink)}
+#matchTitle,.player-row input[type=text],.player-row select,.player-row button:not(.color-swatch),.rule5 button,.nav5 button,dialog button,.settings-card button,.gate-btn,.presets button {min-height:44px;border-radius:var(--r2)}
 #matchTitle,.player-row input[type=text],.player-row select {font-size:16px}
 .player-row .shape-btn,.player-row .remove-btn {min-width:44px}
 .remove-btn,.saved-actions .delete-save{background:var(--sec-bg);color:var(--danger-text)}

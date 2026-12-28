@@ -109,6 +109,8 @@ async function api(req,res,b){
  return view(code,id)
 }
 const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','favicon.ico':'image/x-icon','icon.png':'image/png','mark.svg':'image/svg+xml','online.js':'text/javascript;charset=utf-8','online.css':'text/css;charset=utf-8'}))
+assets.set('assets/lalezar.woff2','font/woff2')
+assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
 for(const file of ['tokens','components','mobile'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
 for(const file of ['audio','motion','presentation'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
 for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')

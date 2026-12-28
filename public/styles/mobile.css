@@ -1,6 +1,11 @@
 body{height:100dvh}
 .setup-overlay {padding:max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-#stop5{bottom:max(12px,env(safe-area-inset-bottom));min-height:44px}
+#stop5{bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;background:var(--panel-bg);color:var(--danger-text);border:1px solid var(--border);padding:6px 12px;font-size:13px}
+@media(max-width:650px){
+ body.three-mode #toast{bottom:calc(64px + env(safe-area-inset-bottom));width:max-content}
+ body.three-mode #stop5{bottom:auto;left:auto;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+ #floatBtns .fbtn{background:var(--panel-bg);color:var(--text)}
+}
 @media(max-width:650px){
  .setup-card{padding:12px;scrollbar-gutter:auto}
  .cover{margin:-12px -12px 14px;min-height:112px}
@@ -11,14 +16,13 @@ body{height:100dvh}
  .rule5{padding:10px}
  .local-title{font-size:16px}
  .player-row input[type=text]{flex-basis:76px}
- #humanCounts{display:grid;grid-template-columns:repeat(4,1fr)}
  .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .seg button{padding:6px 3px}
  #app input:not([type=checkbox]),dialog input:not([type=checkbox]),.modal-card input:not([type=checkbox]){font-size:16px}
  .hub-actions .hbtn{font-size:13px;padding:6px 9px}
  .hub-actions .glyph{width:16px}
  .panel .buttons{position:sticky;top:0;bottom:0;z-index:4;background:var(--panel-bg);padding:4px 0}
- #boardWrap #cameraBar{bottom:2px;top:auto!important;gap:6px;background:var(--panel-bg);border-radius:14px;padding:2px}
+ #boardWrap #cameraBar{bottom:max(4px,env(safe-area-inset-bottom));top:auto!important;gap:6px;background:var(--panel-bg);border-radius:14px;padding:2px}
  #cameraBar button{font-size:12px}
  #boardWrap.focusing #cameraBar,.board-wrap:has(.card3d.detail) #cameraBar{visibility:hidden}
  .modal-card,.settings-card {max-height:90dvh;overflow-y:auto}

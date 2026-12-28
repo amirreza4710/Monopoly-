@@ -14,7 +14,7 @@
  <circle cx="126" cy="73" r="40" fill="#efb363"/><circle cx="126" cy="73" r="48" fill="none" stroke="#f6cf96" opacity=".4"/>
  <path fill="#84a899" d="M0 63l41-15 87 46 79-33 55 28 57-28 116 35 81-46 44 22v72H0"/>
  <path fill="#427e73" d="M0 68l88 32 66-15 81 16 86-18 105 7 89-19 45 9v60H0"/>
- <g fill="none" stroke="#ffe6b7" stroke-linecap="round"><path d="M15 32h49m-19-6h41m84 23h63m-34-6h15M486 30h35M32 73h51"/><path d="M95 36q6-2 10 3q3-7 10-7m-6-10q6 1 9 5q5-5 10-5"/></g>
+ <g fill="none" stroke="#ffe6b7" stroke-linecap="round"><path d="M15 32h49m-19-6h41m84 23h63m-34-6h15M32 73h51"/><path d="M95 36q6-2 10 3q3-7 10-7m-6-10q6 1 9 5q5-5 10-5"/></g>
  <use href="#tree" x="22" y="124"/><use href="#tree" x="42" y="131"/><use href="#tree" x="238" y="129"/><use href="#tree" x="530" y="123"/><use href="#tree" x="550" y="127"/>
  <path fill="url(#arch)" d="M0 108h560v55H0z"/><path stroke="#fff0be" stroke-width="3" d="M0 107h560"/>
  <use href="#tower" x="67" y="148"/><use href="#tower" x="204" y="148"/><use href="#tower" x="476" y="148"/>

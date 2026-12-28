@@ -480,14 +480,9 @@ select:focus,input:focus{outline:none;border-color:var(--accent)}
 #gl3d:active{cursor:grabbing}
 body.three-mode #board{visibility:hidden}
 .roster{background:var(--card-bg);padding:14px;border:1px solid var(--border);border-radius:12px;margin:14px 0}
-#humanCounts,.bot-line,#cameraBar{display:flex;gap:6px;align-items:center}
-#humanCounts{margin:10px 0}
+#cameraBar{display:flex;gap:6px;align-items:center}
 .roster button,#cameraBar button{background:var(--sec-bg);color:var(--sec-text);border-radius:8px;padding:7px 10px;font-weight:800}
-#humanCounts button{flex:1;min-width:0;padding:7px 0;font-size:15px}
-#humanCounts [aria-pressed=true],#addBot,#switchView{background:var(--accent);color:var(--accent-ink)}
-#botCount{flex:1;text-align:center;font-weight:700}
-#minusBot{font-size:18px;padding:3px 14px}
-#playerCount{margin:12px 0 0}
+#switchView{background:var(--accent);color:var(--accent-ink)}
 .setup-card summary{cursor:pointer;color:var(--muted);padding:10px 0}
 .setup-card button:disabled{opacity:.4;cursor:default}
 #cameraBar{position:absolute;top:6px;right:6px;z-index:14}
@@ -624,7 +619,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
       <button class="cover-settings" aria-label="تنظیمات" onclick="openSettings()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#settings"/></svg></button>
     </header>
     <div id="resumeRow" class="resume-row hidden"></div>
-    <button id="onlineBtn" onclick="connectRoom()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg>بازی آنلاین <small>ورود یا ثبت‌نام</small></button><div class="local-title"><b>بازی روی این دستگاه</b><span>۲ تا ۸ نفر</span></div>
+    <button id="onlineBtn" onclick="connectRoom()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg>بازی آنلاین <small>ورود یا ثبت‌نام</small></button><div class="local-title"><b>بازی روی این دستگاه</b><span id="playerCount" aria-live="polite"></span></div>
 <dialog id="sheet5"></dialog>
 <dialog id="break5" oncancel="event.preventDefault();unpause5()"><h2>بازی متوقف است</h2>
 <button class="primary5" onclick="unpause5()">ادامهٔ بازی</button>
@@ -636,14 +631,18 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 
 
     <div class="roster">
-      <b>تعداد بازیکنان انسانی</b>
-      <div id="humanCounts" role="group" aria-label="تعداد بازیکنان انسانی"></div>
-      <div class="bot-line">
-        <button id="addBot" onclick="addPlayerRow(true)">＋ افزودن ربات</button>
-        <span id="botCount" aria-live="polite"></span>
+      <div class="counter" role="group" aria-label="بازیکنان انسانی">
+        <b>بازیکن</b>
+        <button id="plusHuman" onclick="addPlayerRow(false)" aria-label="افزودن یک بازیکن">+</button>
+        <output id="humanCountValue" aria-label="تعداد بازیکنان انسانی"></output>
+        <button id="minusHuman" onclick="chooseHumans(humanCount()-1)" aria-label="حذف آخرین بازیکن انسانی">−</button>
+      </div>
+      <div class="counter" role="group" aria-label="ربات‌ها">
+        <b>ربات</b>
+        <button id="addBot" onclick="addPlayerRow(true)" aria-label="افزودن یک ربات">+</button>
+        <output id="botCount" aria-label="تعداد ربات‌ها"></output>
         <button id="minusBot" onclick="removeBot()" aria-label="حذف یک ربات">−</button>
       </div>
-      <div class="sub" id="playerCount" aria-live="polite"></div>
     </div>
     <div id="playerRows"></div>
     <div class="rule5"><div><b>قوانین مسابقه</b><div id="ruleSummary"></div></div><button onclick="rulesPage()">تنظیم قوانین</button></div>
@@ -2712,12 +2711,12 @@ function renderPlayerRows(){
   }).join('');
   const count = document.getElementById('playerCount');
   const humans = humanCount(), bots = playerConfig.length - humans;
-  document.getElementById('humanCounts').innerHTML = PALETTE.map((_,i) =>
-    `<button aria-pressed="${i+1===humans}" onclick="chooseHumans(${i+1})">${fmt(i+1)}</button>`).join('');
-  document.getElementById('botCount').textContent = fmt(bots)+' ربات';
+  el('humanCountValue').textContent=fmt(humans);
+  el('minusHuman').disabled=humans<=1;
+  el('botCount').textContent=fmt(bots);
   document.getElementById('minusBot').disabled = !bots;
-  for (const id of ['addBot','addHuman']) document.getElementById(id).disabled = playerConfig.length >= PALETTE.length;
-  count.textContent = fmt(humans)+' انسان + '+fmt(bots)+' ربات · مجموع '+fmt(playerConfig.length)+' از ۸ نفر';
+  for (const id of ['addBot','addHuman','plusHuman']) document.getElementById(id).disabled = playerConfig.length >= PALETTE.length;
+  count.textContent = fmt(playerConfig.length)+' از ۸ نفر';
   document.getElementById('setupError').textContent = '';
   if(playerConfig.length===1) showError('برای بازی تک‌نفره یک ربات اضافه کنید.');
 }
@@ -3424,7 +3423,7 @@ function toggle3D(){
     sync3D();
     updateCard3D();
     glLoop();
-    if(!gl.hinted){gl.hinted=true;toast('برای چرخش صفحه را بکشید. پس از بزرگ‌نمایی، کشیدن صفحه آن را جابه‌جا می‌کند.');}
+    if(!gl.hinted){gl.hinted=true;toast('برای چرخش، انگشت بکشید. بعد از زوم، با همین حرکت تخته را جابه‌جا کنید.');}
   } else {
     cv.classList.add('hidden');
     fitBoard();
