@@ -19,22 +19,22 @@ with sync_playwright() as pw:
  page.goto('https://monopoly.gerdoo.app/#invite=abc1234567')
  page.click('#onlineBtn')
  field=page.locator('input[name=code]')
- assert field.input_value()=='ABC1234567' and len(calls)==2
+ assert field.input_value()=='ABC1234567' and len(calls)==3
  join=page.locator('.net form button')
  field.fill('XYZ1234567')
  join.click()
- assert len(calls)==2 and page.inner_text('#netError')
+ assert len(calls)==3 and page.inner_text('#netError')
  page.evaluate("location.hash='invite=def1234567'")
  page.wait_for_function("document.querySelector('input[name=code]').value==='DEF1234567'")
- assert not page.inner_text('#netError') and len(calls)==2
+ assert not page.inner_text('#netError') and len(calls)==3
  field.fill('https://example.org/#invite=ABC1234567')
  join.click()
- assert len(calls)==2 and page.inner_text('#netError')
+ assert len(calls)==3 and page.inner_text('#netError')
  assert page.evaluate("parseInvite(' abc ۱۲۳۴۵۶۷ ')")=='ABC1234567'
  field.fill('https://monopoly.gerdoo.app/#invite=abc۱۲۳۴۵۶۷')
  join.click()
  page.wait_for_selector('#inviteCode')
- assert calls[2]['code']=='ABC1234567' and '#' not in page.url
+ assert calls[3]['code']=='ABC1234567' and '#' not in page.url
  page.get_by_text('کپی لینک',exact=True).click()
  assert page.evaluate('window.copied')=='https://monopoly.gerdoo.app/#invite=ABC1234567'
  link=page.evaluate('window.copied')

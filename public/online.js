@@ -17,8 +17,8 @@ function netError(e){
  if(el('sheet5').open&&el('netError'))el('netError').textContent=msg
  else toast(msg,'error')
 }
-function screenNet(title,html){
- popup(title,`<section class="net"><div class="intro"><img src="/icon.png" alt=""><div><b>مونوپولی آنلاین</b><small>${netName?'بازیکن · '+esc(netName):'با دوستانت، از هر کجا'}</small></div></div>${html}<p id="netError" class="failure" role="alert"></p></section>`)
+function screenNet(title,html,auth=false){
+ popup(title,`<section class="net ${auth?'auth-form':''}"><div class="intro">${auth?'':`<img src="/icon.png" alt=""><div><b>مونوپولی آنلاین</b><small>${netName?'بازیکن · '+esc(netName):'با دوستانت، از هر کجا'}</small></div>`}</div>${html}<p id="netError" class="failure" role="alert"></p></section>`)
 }
 function loginNet(signup=false){
  netName=''
@@ -27,24 +27,27 @@ function loginNet(signup=false){
  <label>رمز عبور<input type="password" name="password" required minlength="10" maxlength="128" autocomplete="${signup?'new':'current'}-password" placeholder="حداقل ۱۰ نویسه"></label>
  ${signup?'<label>تکرار رمز عبور<input type="password" name="repeat" required autocomplete="new-password"></label><small>نام کاربری برای هم‌بازی‌ها نمایش داده می‌شود. بازیابی رمز فعلاً در دسترس نیست.</small>':''}
  <button class="primary5">${signup?'ساخت حساب':'ورود'}</button></form>
- <button onclick="loginNet(${!signup})">${signup?'قبلاً ثبت‌نام کرده‌ام':'ساخت حساب جدید'}</button>`)
+ <button onclick="loginNet(${!signup})">${signup?'قبلاً ثبت‌نام کرده‌ام':'ساخت حساب جدید'}</button>`,true)
 }
 async function enterNet(e,op){
  e.preventDefault()
  const f=e.target,button=f.querySelector('button'),data=Object.fromEntries(new FormData(f))
  if(op==='register'&&data.password!==data.repeat){el('netError').textContent='تکرار رمز یکسان نیست.';return}
  delete data.repeat;button.disabled=true
- try{netName=(await requestGame(op,data)).name;f.reset();await lobbyNet()}catch(err){netError(err)}finally{button.disabled=false}
+ try{netName=(await requestGame(op,data)).name;f.reset();await Journey.authenticated()}catch(err){netError(err)}finally{button.disabled=false}
 }
+const demoOnly=document.documentElement.hasAttribute('data-preview')
 async function connectRoom(){
- try{netName=(await requestGame('me')).name||'';if(netName)await lobbyNet();else loginNet()}catch(e){netError(e)}
+ if(demoOnly)return lobbyNet()
+ try{netName=(await requestGame('me')).name||'';if(netName)await lobbyNet();else Journey.auth(false,true)}catch(e){netError(e)}
 }
 async function lobbyNet(){
- const {rooms}=await requestGame('list')
- screenNet('اتاق‌های بازی',`<form onsubmit="joinNet(event)"><label>کد یا لینک دعوت<input name="code" dir="ltr" maxlength="512" value="${inviteFromHash()}" autocomplete="off" required placeholder="کد ۱۰ کاراکتری یا لینک دعوت"></label><button class="primary5">پیوستن به اتاق</button></form>
+ const {rooms}=demoOnly?{rooms:[]}:await requestGame('list')
+ screenNet('اتاق‌های بازی',`${demoOnly?'<small>مسیر آزمایشی است. اتاق واقعی ساخته نمی‌شود. برای امتحان کردن دعوت، کد ABC1234567 را بزن.</small>':''}<button id="joinChoice" ${inviteFromHash()?'hidden':''} onclick="this.hidden=true;el('joinForm').hidden=false;el('joinForm').elements.code.focus()">کد دعوت دارم</button>
+ <form id="joinForm" ${inviteFromHash()?'':'hidden'} onsubmit="joinNet(event)"><label>کد یا لینک دعوت<input name="code" dir="ltr" maxlength="512" value="${inviteFromHash()}" autocomplete="off" required placeholder="کد ۱۰ کاراکتری یا لینک دعوت"></label><button class="primary5">پیوستن به اتاق</button></form>
  <button onclick="makeNet()">＋ ساخت اتاق خصوصی</button>
  ${rooms.length?'<b>اتاق‌های من</b><div class="recent">'+rooms.map(r=>`<button onclick="openNet('join',{code:'${r.code}'})"><bdi>${r.code}</bdi> · ${r.done?'نتیجه':r.started?'ادامه بازی':'اتاق انتظار'}</button>`).join('')+'</div>':''}
- <button onclick="requestGame('logout').then(()=>loginNet()).catch(netError)">خروج از حساب</button>`)
+ ${demoOnly?'':'<button onclick="Journey.account(true)">خروج از حساب</button>'}`)
 }
 function normalizeInvite(value){
  return value.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16))
@@ -54,19 +57,12 @@ function inviteFromHash(hash=location.hash){
  const code=normalizeInvite(new URLSearchParams(hash.slice(1)).get('invite')||'')
  return /^[A-F0-9]{10}$/.test(code)?code:''
 }
-function markInvite(){
- const hint=el('onlineBtn')?.querySelector('small')
- if(hint&&inviteFromHash())el('resumeRow').before(el('onlineBtn'))
- else if(hint)el('resumeRow').after(el('onlineBtn'))
- if(hint)hint.textContent=inviteFromHash()?'دعوت به اتاق':'ورود یا ثبت‌نام'
-}
-markInvite()
 window.addEventListener('hashchange',event=>{
- markInvite()
  const field=el('sheet5').querySelector('.net input[name=code]')
  if(!field)return
  const code=inviteFromHash()
  if(code||field.value===inviteFromHash(new URL(event.oldURL).hash)){
+  if(code){el('joinForm').hidden=false;el('joinChoice').hidden=true}
   field.value=code
   el('netError').textContent=''
  }
@@ -126,12 +122,21 @@ function makeNet(){
  <button class="primary5">ساخت اتاق</button></form><button onclick="connectRoom()">بازگشت</button>`)
 }
 async function openNet(op,data){
+ if(demoOnly){
+  if(op==='join'&&data.code!=='ABC1234567'){
+   el('netError').textContent='برای این نمونه از کد ABC1234567 استفاده کن.'
+   return
+  }
+  const message=op==='create'?'برای میز '+fmt(data.cap)+' نفره، لینک یا کد دعوت را برای دوستانت می‌فرستی.':'بعد از پیوستن، منتظر شروع بازی از طرف میزبان می‌مانی.'
+  screenNet('نمونهٔ اتاق انتظار',`<bdi class="code">ABC1234567</bdi><p>${message}</p><small>این کد نمونه است و امکان بازی آنلاین در این پیش‌نمایش وجود ندارد.</small><button onclick="connectRoom()">بازگشت به اتاق‌ها</button>`)
+  return
+ }
  if(netBusy)return
  netBusy=true
  try{const room=await requestGame(op,data);epoch++;showNet(room);watchNet(epoch)
   if(inviteFromHash()){
    history.replaceState(history.state,'',location.pathname+location.search)
-   markInvite()
+   Journey.invite()
   }}
  catch(e){if(e.status===401)loginNet();netError(e)}finally{netBusy=false}
 }

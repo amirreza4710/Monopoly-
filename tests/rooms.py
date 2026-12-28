@@ -49,13 +49,13 @@ def main():
         with server(db, port):
             for page, name in [(host, 'میزبان'), (guest, 'بازیکن')]:
                 page.goto(url)
-                page.click('#onlineBtn')
-                page.get_by_text('ساخت حساب جدید', exact=True).click()
+                page.click('#signUp')
                 page.fill('[name=name]', name)
                 for key in ('password', 'repeat'):
                     page.fill(f'[name={key}]', 'local-test-only')
                 page.click('.net form button')
-                page.wait_for_selector('input[name=code]')
+                page.click('#onlineBtn')
+                page.wait_for_selector('#joinChoice')
             host.get_by_text('＋ ساخت اتاق خصوصی', exact=True).click()
             host.click('.net form button')
             code = host.inner_text('#inviteCode')
@@ -97,9 +97,8 @@ def main():
             expect(guest.locator('#panel .hub')).to_contain_text('پایان فوری')
 
             host.goto(url + '/')
-            host.get_by_text('تنظیمات و ترکیب‌های آماده', exact=True).click()
-            host.get_by_text('۱ انسان + ۲ ربات', exact=True).click()
-            host.get_by_text('شروع بازی', exact=True).click()
+            host.click('#soloMode')
+            host.click('#pathNext')
             expect(finish).to_be_in_viewport()
             finish.tap()
             host.tap('#finishDialog .finish-now')

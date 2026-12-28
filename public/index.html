@@ -596,6 +596,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 <link rel="stylesheet" href="/styles/tokens.css">
 <link rel="stylesheet" href="/styles/components.css">
 <link rel="stylesheet" href="/styles/mobile.css">
+<link rel="stylesheet" href="/styles/journey.css">
 <script src="/js/presentation.js"></script>
 <script src="/js/audio.js"></script>
 <script src="/js/motion.js"></script>
@@ -618,8 +619,32 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
       <h1>مونوپولی ایرانی</h1>
       <button class="cover-settings" aria-label="تنظیمات" onclick="openSettings()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#settings"/></svg></button>
     </header>
-    <div id="resumeRow" class="resume-row hidden"></div>
-    <button id="onlineBtn" onclick="connectRoom()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg>بازی آنلاین <small>ورود یا ثبت‌نام</small></button><div class="local-title"><b>بازی روی این دستگاه</b><span id="playerCount" aria-live="polite"></span></div>
+    <div id="entry" class="path-page">
+      <div class="seal" aria-hidden="true"><svg class="glyph"><use href="/assets/icons.svg#dice"/></svg></div>
+      <h2 id="entryTitle">پای میز خوش اومدی</h2>
+      <p id="entryNote">وارد شو یا برای اولین بازی‌ات حساب بساز.</p>
+      <button class="path-main" id="signIn" onclick="Journey.auth(false)">ورود</button>
+      <button class="path-alt" id="signUp" onclick="Journey.auth(true)">ثبت‌نام</button>
+      <button class="path-text" id="guest" onclick="Journey.home()">بازی مهمان روی این دستگاه</button>
+    </div>
+    <section id="modes" class="path-page" hidden>
+      <h2 id="modeTitle">با کی بازی می‌کنی؟</h2>
+      <div id="resumeRow" class="resume-row hidden"></div>
+      <button id="soloMode" class="path-choice" onclick="Journey.local('solo')"><svg class="glyph"><use href="/assets/icons.svg#dice"/></svg><span>تنهایی<small>با ربات‌ها بازی کن</small></span></button>
+      <button id="groupMode" class="path-choice" onclick="Journey.local('group')"><svg class="glyph"><use href="/assets/icons.svg#users"/></svg><span>دورهمی<small>نوبتی روی همین دستگاه</small></span></button>
+      <button id="onlineBtn" class="path-choice" onclick="Journey.network()"><svg class="glyph"><use href="/assets/icons.svg#cloud"/></svg><span>آنلاین<small>اتاق بساز یا با کد دعوت وارد شو</small></span></button>
+      <details id="library"><summary>بازی‌های من و سوابق</summary><div class="nav5">
+ <button onclick="profilePage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg>پروفایل و سوابق</button>
+ <button onclick="savesPage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#dice"/></svg>بازی‌های من</button>
+ <button onclick="backupPage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#cloud"/></svg>پشتیبان‌گیری</button>
+</div>
+</details>
+      <button id="accountAction" class="path-text" onclick="Journey.account()">بازگشت به ورود</button>
+    </section>
+    <section id="localPath" class="path-page" hidden>
+      <button id="pathBack" class="path-text" onclick="Journey.back()">بازگشت</button>
+      <h2 id="pathTitle"></h2>
+      <p id="pathHint"></p>
 <dialog id="sheet5"></dialog>
 <dialog id="break5" oncancel="event.preventDefault();unpause5()"><h2>بازی متوقف است</h2>
 <button class="primary5" onclick="unpause5()">ادامهٔ بازی</button>
@@ -644,6 +669,13 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
         <button id="minusBot" onclick="removeBot()" aria-label="حذف یک ربات">−</button>
       </div>
     </div>
+    <div id="levelBox" hidden><label for="levelAll">مهارت ربات‌ها</label><select id="levelAll" onchange="Journey.level(this.value)"></select></div>
+    <div id="playerCount" aria-live="polite"></div>
+    <div id="pathActions">
+      <button class="path-main" id="pathNext" onclick="Journey.next()"></button>
+      <button class="path-text" id="customize" onclick="Journey.edit()">انتخاب مهره و تنظیم قوانین</button>
+    </div>
+    <div id="editor" hidden>
     <div id="playerRows"></div>
     <div class="rule5"><div><b>قوانین مسابقه</b><div id="ruleSummary"></div></div><button onclick="rulesPage()">تنظیم قوانین</button></div>
     <input id="matchTitle" maxlength="45" placeholder="نام مسابقه (اختیاری)" aria-label="نام مسابقه">
@@ -676,19 +708,13 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
       </div>
     </div>
     </details>
-<div class="nav5">
- <button onclick="profilePage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg>پروفایل و سوابق</button>
- <button onclick="savesPage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#dice"/></svg>بازی‌های من</button>
- <button onclick="backupPage()"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#cloud"/></svg>پشتیبان‌گیری</button>
-</div>
     <div class="setup-buttons">
       <button class="secondary" onclick="addPlayerRow(false)" id="addHuman">＋ افزودن بازیکن</button>
       <button onclick="startGame()">شروع بازی</button>
     </div>
-    <div style="text-align:center;margin-top:10px">
-      <button class="pbtn sec" onclick="openSettings()" style="flex:0 1 auto;padding:8px 16px">تنظیمات ظاهری</button>
     </div>
-    <div id="setupError" class="error"></div>
+    <div id="setupError" class="error" role="alert"></div>
+    </section>
   </div>
 </div>
 
@@ -2150,6 +2176,7 @@ function newGame(){
   ensureDefs();
   renderPlayerRows();
   refreshResumeRow();
+  Journey.home();
 }
 
 
@@ -2712,11 +2739,11 @@ function renderPlayerRows(){
   const count = document.getElementById('playerCount');
   const humans = humanCount(), bots = playerConfig.length - humans;
   el('humanCountValue').textContent=fmt(humans);
-  el('minusHuman').disabled=humans<=1;
+  el('minusHuman').disabled=humans<= (el('localPath').dataset.kind==='group'?2:1);
   el('botCount').textContent=fmt(bots);
-  document.getElementById('minusBot').disabled = !bots;
+  el('minusBot').disabled = bots <= (el('localPath').dataset.kind==='solo'?1:0);
   for (const id of ['addBot','addHuman','plusHuman']) document.getElementById(id).disabled = playerConfig.length >= PALETTE.length;
-  count.textContent = fmt(playerConfig.length)+' از ۸ نفر';
+  count.textContent = fmt(humans)+' بازیکن و '+fmt(bots)+' ربات · '+fmt(playerConfig.length)+' از ۸ نفر';
   document.getElementById('setupError').textContent = '';
   if(playerConfig.length===1) showError('برای بازی تک‌نفره یک ربات اضافه کنید.');
 }
@@ -2760,7 +2787,8 @@ function addPlayerRow(isBot=true, refresh=true){
   const availShape = SHAPES.find(s => !usedShapes.includes(s)) || SHAPES[0];
   const used = new Set(playerConfig.map(p=>p.name.trim()));
   const name = DEFAULT_NAMES.find(n=>!used.has(n));
-  playerConfig.push({ name, color:availColor, shape:availShape, isBot });
+  const level=isBot && el('levelBox').hidden===false && el('levelAll').value!=='' ? +el('levelAll').value : 1;
+  playerConfig.push({ name, color:availColor, shape:availShape, isBot, level });
   if(refresh) renderPlayerRows();
 }
 function removePlayer(i){
@@ -2793,6 +2821,7 @@ function usePreset(type){
 function showError(msg){
   const el = document.getElementById('setupError');
   el.textContent = msg;
+  if(el.offsetHeight)el.scrollIntoView({block:'nearest'});
   setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 2500);
 }
 function startGame(){
@@ -4356,4 +4385,13 @@ try {
   renderThemeGrid();
 } catch(e){console.error(e)}
 
-</script><script src="/online.js"></script></body></html>
+</script><script src="/online.js"></script><script src="/js/journey.js"></script>
+<script>
+const Journey=createJourney({
+  name:()=>netName, identify:name=>netName=name, invitation:inviteFromHash,
+  login:loginNet, lobby:lobbyNet, connect:connectRoom, error:netError, popup, dismiss,
+  me:()=>requestGame('me'), logout:async()=>{await requestGame('logout');netName=''},
+  running:()=>running, preset:usePreset, players:()=>playerConfig, render:renderPlayerRows,
+  skills, start:startGame, addBot:()=>addPlayerRow(true)
+})
+</script></body></html>

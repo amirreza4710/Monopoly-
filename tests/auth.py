@@ -9,7 +9,7 @@ def check(page, url):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(url + '/#invite=ABC1234567')
-    page.tap('#onlineBtn')
+    page.tap('#signIn')
     name = page.locator('.net [name=name]')
     password = page.locator('.net [name=password]')
     repeat = page.locator('.net [name=repeat]')
@@ -17,7 +17,7 @@ def check(page, url):
     alert = page.locator('#netError')
     code = page.locator('.net [name=code]')
     signup = page.get_by_text('ساخت حساب جدید', exact=True)
-    logout = page.get_by_text('خروج از حساب', exact=True)
+    logout = page.locator('#sheet5').get_by_text('خروج از حساب', exact=True)
     signup.tap()
     name.fill('بازیکن_۱')
     password.fill('local-test-only')
@@ -48,7 +48,7 @@ def check(page, url):
     logout.tap()
     expect(name).to_be_visible()
     page.reload()
-    page.tap('#onlineBtn')
+    page.tap('#signIn')
     expect(name).to_be_visible()
     assert not errors, errors
     print('PASS: mismatch, signup, duplicate, wrong password, login, reload, logout, invite')

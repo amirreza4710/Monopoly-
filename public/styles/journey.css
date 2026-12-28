@@ -1,0 +1,36 @@
+.path-page{text-align:center}
+.path-page h2{font:400 clamp(25px,6vw,32px)/1.5 Lalezar,Vazirmatn,sans-serif;margin:0 0 12px;overflow-wrap:anywhere;outline:none}
+.path-page p{color:var(--muted);font-size:15px;margin:-4px 0 18px}
+.path-main,.path-alt,.path-choice,#modes #onlineBtn{display:flex;width:100%;align-items:center;justify-content:center;min-height:54px;border-radius:15px;font-size:17px;font-weight:800;padding:12px;gap:16px;margin:10px 0;background:var(--card-bg);color:var(--text);border:1px solid var(--border)}
+.path-main{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.path-text{color:var(--muted);background:none;font-size:14px;min-height:44px;font-weight:600;padding:6px 10px}
+#entry{padding:0 clamp(4px,3vw,34px) 8px}
+.seal{margin:-40px auto 12px;position:relative;display:grid;place-items:center;background:#134c4d;color:#ffe2a0;border:2px solid #deb778;outline:5px solid var(--panel-bg);border-radius:50%;width:60px;height:60px;font-size:24px;transform:rotate(-12deg)}
+.path-choice,#modes #onlineBtn{justify-content:start;text-align:right;font:800 17px/1.55 Vazirmatn,sans-serif;padding:14px 18px}
+.path-choice small,#modes #onlineBtn small{display:block;color:var(--muted);font:500 14px/1.65 Vazirmatn,sans-serif}
+.path-choice .glyph,#modes #onlineBtn .glyph{width:30px;height:30px;color:var(--gold)}
+.path-choice:hover,.path-alt:hover{border-color:var(--gold)}
+#library summary{padding:13px;color:var(--text);cursor:pointer;font-weight:700}
+#pathBack{display:block;margin:-10px 0 0}
+#localPath[data-kind=solo] .roster{grid-template-columns:1fr}
+#localPath[data-kind=solo] .counter{max-width:240px;width:100%;margin:auto}
+#localPath[data-kind=solo] .counter b{display:none}
+#localPath #playerCount{margin:10px auto 16px}
+#levelBox{display:flex;align-items:center;justify-content:space-between;font-weight:bold}
+#levelAll,#demoForm input{background:var(--card-bg);color:var(--text);border:1px solid var(--border);border-radius:12px;font:inherit;font-size:16px;padding:8px 14px;min-height:48px}
+#demoForm input{display:block;width:100%;margin:10px 0}
+#editor{text-align:right}
+#editor .setup-buttons{bottom:0}
+#sheet5:has(.auth-form) header strong{font:400 24px Lalezar,Vazirmatn,sans-serif}
+#sheet5 .auth-form .intro{background:#134c4d url(/assets/isfahan.svg) center bottom/cover;aspect-ratio:3.12;border-radius:14px}
+#sheet5 .auth-form input{min-height:48px;font-size:16px}
+#sheet5 .auth-form button{min-height:48px}
+#sheet5 .auth-form label{font-size:14px}
+#sheet5 .auth-form input::placeholder{color:var(--muted)}
+#setup .cover{width:auto;aspect-ratio:3.12;min-height:0}
+#setup .cover-settings{left:10px;top:7px}
+#demoForm .intro{margin-bottom:20px}
+@media(prefers-reduced-motion:no-preference){
+  .setup-card>.path-page:not([hidden]){animation:enterPage .2s ease-out}
+  @keyframes enterPage{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
