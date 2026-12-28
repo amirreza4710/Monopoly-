@@ -476,7 +476,7 @@ body.three-mode #board{visibility:hidden}
 #switchView{background:var(--accent);color:var(--accent-ink)}
 .setup-card summary{cursor:pointer;color:var(--muted);padding:10px 0}
 .setup-card button:disabled{opacity:.4;cursor:default}
-#cameraBar{position:absolute;top:6px;right:6px;z-index:14}
+#cameraBar{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:max-content;z-index:14}
 #cameraBar button{font-size:12px;box-shadow:0 2px 8px #0004}
 body:not(.three-mode) #cameraBar{display:none}
 .match-tools{display:flex;gap:6px;flex-shrink:0}
@@ -495,7 +495,7 @@ body:not(.three-mode) #cameraBar{display:none}
  #cameraBar{gap:4px}
  #cameraBar button{padding:6px 8px;font-size:11px}
 }
-@media(max-width:380px),(max-height:380px){
+@media(max-height:380px){
  .card3d .hub-turn{display:none}
  .card3d .hub-die{width:1.65em;height:1.65em}
 }
@@ -538,7 +538,6 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 #peek5 b{display:block;color:var(--accent);margin-bottom:5px}
 #boardWrap.focusing .center-inner{visibility:hidden}
 #boardWrap.focusing #card3d:not(.detail){visibility:hidden}
-#boardWrap.focusing #cameraBar{top:6px!important}
 #boardWrap.focusing .center:has(.pcard){visibility:hidden}
 #boardWrap.focusing #card3d.detail,#focusBuy{position:absolute;z-index:18;left:50%;top:auto;bottom:2%;transform:translateX(-50%);width:min(90%,390px);overflow:auto;background:var(--panel-bg);padding:9px;border-radius:12px;font-size:15px}
 #focusBuy .pcard-actions,#card3d.detail .pcard-actions{position:sticky;bottom:0;background:var(--panel-bg);padding:4px}
@@ -572,11 +571,6 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
  #boardWrap.focusing .pcard-sub{display:none}
 }
 
-@media(max-width:720px){
- body.three-mode #floatBtns button:not(:nth-child(3)){display:none}
- body.three-mode #floatBtns button:nth-child(3){font-size:0;padding:5px 8px}
- body.three-mode #floatBtns button:nth-child(3)::before{content:'☰';font-size:16px}
-}
 @media(min-height:491px) and (min-width:401px){
  #boardWrap.focusing #card3d.detail,#focusBuy{top:51%;max-height:47%}
 }
@@ -600,9 +594,9 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 
 <div id="floatBtns">
   <button class="fbtn" onclick="toggleFullscreen()" title="تمام‌صفحه">⛶</button>
-  <button class="fbtn" onclick="toggle3D()" title="تغییر نما">تغییر نما</button>
-  <button class="fbtn" onclick="togglePanel(false)" aria-label="نمایش پنل">نمایش پنل</button>
-  <button class="fbtn" onclick="openSettings()" title="تنظیمات">تنظیمات</button>
+  <button class="fbtn" onclick="toggle3D()" aria-label="تغییر نما" title="تغییر نما"><span>تغییر نما</span></button>
+  <button class="fbtn" onclick="togglePanel(false)" aria-label="نمایش پنل"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#layout"/></svg><span>نمایش پنل</span></button>
+  <button class="fbtn" onclick="openSettings()" aria-label="تنظیمات" title="تنظیمات"><svg class="glyph" aria-hidden="true"><use href="/assets/icons.svg#settings"/></svg><span>تنظیمات</span></button>
   <button id="floatMute" class="fbtn" onclick="toggleSound()" aria-label="صدا"></button>
 </div>
 
@@ -3151,7 +3145,9 @@ function render(){
 function fitBoard(){
   const wrap = document.getElementById('boardWrap');
   const board = document.getElementById('board');
-  const available = Math.min(wrap.offsetWidth, wrap.offsetHeight) - 12;
+  // Keep the five-pixel frame and one pixel of clearance inside both edges.
+  const bounds = wrap.getBoundingClientRect();
+  const available = Math.floor(Math.min(bounds.width, bounds.height)) - 12;
   if (available <= 0) return;
   const size = Math.round(available * (view3D ? 1 : Settings.boardSize));
   board.classList.toggle('compact',size<660);
@@ -3846,8 +3842,9 @@ function glLoop(){
 }
 function fitGL(){
   if (!gl) return;
-  const wrap = document.getElementById('boardWrap');
-  const w = Math.max(60, wrap.clientWidth), h = Math.max(60, wrap.clientHeight);
+  // Use the canvas content area, excluding the camera controls below it.
+  const canvas = gl.renderer.domElement;
+  const w = Math.max(60, canvas.clientWidth), h = Math.max(60, canvas.clientHeight);
   if(w!==gl.w || h!==gl.h){
     gl.w=w; gl.h=h;
     gl.renderer.setSize(w,h,false);
@@ -3869,23 +3866,21 @@ function fitGL(){
     for(const y of [-.56,.10])points.push(project(x,y,z));
   const xs=points.map(v=>v.x),ys=points.map(v=>v.y);
   const left=Math.min(...xs),right=Math.max(...xs),bottom=Math.min(...ys),top=Math.max(...ys);
-  const bottomBar=matchMedia('(max-width:650px)').matches;
-  const pad=bottomBar?56:(w<550||h<440?42:0);
-  const unit=gl.unit=Math.max((right-left)/(w-8),(top-bottom)/Math.max(1,h-pad-8));
+  const unit=gl.unit=Math.max((right-left)/(w-12),(top-bottom)/(h-12));
   const cx=(left+right)/2,cy=(top+bottom)/2;
   camera.aspect=w/h;
   camera.fov=2*Math.atan(h*unit/(2*gl.dist))*180/Math.PI;
   camera.setViewOffset(w,h,(cx+(gl.panX||0))*camera.zoom/unit,
-    (bottomBar?pad:-pad)/2-(cy+(gl.panY||0))*camera.zoom/unit,w,h);
+    -(cy+(gl.panY||0))*camera.zoom/unit,w,h);
   const usable=8.1*Math.cos(gl.tilt)/unit;
-  const bar=document.getElementById('cameraBar');
-  const midY=Math.max(h*.39,Math.min(h*.57,(h+(bottomBar?-pad:pad))/2+cy/unit));
-  bar.style.top=(pad?4:Math.max(6,midY-usable*.41))+'px';
-  bar.style.right='50%';bar.style.transform='translateX(50%)';bar.style.width='max-content';
+  const midY=Math.max(h*.39,Math.min(h*.57,h/2+cy/unit));
   const ui=document.getElementById('card3d');
+  const hubHeight=Math.min(h*.76,Math.max(145,usable*.74));
+  ui.classList.toggle('compact-turn',hubHeight<300);
+  ui.classList.toggle('minimal-turn',hubHeight<230);
   ui.style.setProperty('--hub-mid',midY+'px');
   ui.style.setProperty('--hub-width',Math.min(440,7.2/unit,w*.68)+'px');
-  ui.style.setProperty('--hub-height',Math.min(h*.63,usable*(pad?.75:.625))+'px');
+  ui.style.setProperty('--hub-height',hubHeight+'px');
   gl.camera.updateProjectionMatrix();
 }
 function glPick(e){

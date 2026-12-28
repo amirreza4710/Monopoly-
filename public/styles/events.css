@@ -4,7 +4,6 @@
   width:min(94%,360px);position:relative;z-index:42;pointer-events:none;
   margin-top:clamp(6px,2dvh,20px)
 }
-.panel-hidden #eventLayer,body.three-mode #eventLayer{margin-top:58px}
 #app[inert] #eventLayer,body:has(#eventCard) #peek5{visibility:hidden}
 #eventCard {
   --ink:#865723;--edge:#ce9e54;display:grid;position:relative;pointer-events:auto;
