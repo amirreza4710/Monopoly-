@@ -34,3 +34,19 @@
 }
 @keyframes lay-card{from{opacity:0;transform:translateY(-6px) rotate(-1deg)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#eventCard{animation:none}}
+
+/* Independent of board perspective and the news panel. */
+#eventCard{--enamel:#775127;grid-template-columns:29% minmax(0,1fr);column-gap:6px;padding-inline:13px}
+#eventCard.gain{--enamel:#086562}
+#eventCard.loss{--enamel:#933f2d}
+#eventCard .event-hero{grid-area:1/1/5/2;align-self:center;width:100%;animation:seal-in .22s ease-out}
+#eventCard .event-heading,#eventCard .event-who,#eventCard .event-detail,#eventCard strong{grid-column:2}
+#eventCard .event-heading{font-size:18px}
+#eventCard .event-heading .glyph{display:none}
+#eventCard .event-detail{font-size:13px}
+#eventCard strong:has(bdi){font-size:13px}
+#eventCard strong bdi{font-size:26px;line-height:1.25;white-space:nowrap}
+#eventCard.compact-event strong bdi{font-size:22px}
+@keyframes seal-in{from{opacity:0;transform:scale(.91) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){#eventCard .event-hero{animation:none}}
+@media(max-height:500px){#eventCard .event-hero{max-height:72px}}

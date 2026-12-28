@@ -1883,6 +1883,7 @@ function renderAuctionModal() {
   modal.innerHTML = `<div class="modal-card">
     <h2>🔨 مزایده</h2><button class="pbtn sec" onclick="pause5()">${netGame()?"بازگشت به اتاق":"مکث و ذخیره"}</button>
     <div class="pcard" style="--pc:${propColor(cell)};margin-bottom:10px;position:relative">
+      ${Landmarks.scene(A.pos)}
       <div class="pcard-strip"></div>
       <div class="pcard-head">
         <div class="pcard-title">${esc(cell.name)}</div>
@@ -3019,6 +3020,32 @@ function hubHTML(){
 }
 
 function endHTML(){return podium(false)}
+function deedFace(pos){
+  const c=BOARD[pos], owner=G.players[c.owner], prop=c.t==='prop';
+  const group=BOARD.filter(t=>t.t===c.t && (!prop || t.group===c.group));
+  const count=owner?group.filter(t=>t.owner===c.owner).length:0;
+  const dots=group.map((_,i)=>`<i class="${i<count?'filled':''}"></i>`).join('');
+  const rent=owner?fmt(calcRent(c,pos,G.dice)):c.t==='utility'?fmt(4*G.rentMult)+'× تاس':
+    fmt(Math.round((prop?c.rent[0]:25)*G.rentMult));
+  const metric=(icon,label,value)=>`<span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icon}"/></svg><span>${label}</span><bdi>${value}</bdi></span>`;
+  const hotel=c.houses===5;
+  return `<div class="deed-face" style="--pc:${propColor(c)}">
+    ${Landmarks.scene(pos)}
+    <div class="deed-name"><span>${esc(c.name)}</span>
+      <span class="deed-progress" role="img" aria-label="مالکیت گروه ${fmt(count)} از ${fmt(group.length)}">${dots}</span>
+    </div>
+    <div class="deed-info">
+      <span class="deed-owner" style="--owner:${owner?owner.color:'transparent'}">${owner?'مالک · <bdi>'+esc(owner.name)+'</bdi>':'بدون مالک'}</span>
+      ${c.mortgaged?'<span>در رهن</span>':''}<span>هزار تومان</span>
+    </div>
+    <div class="deed-metrics">
+      ${metric('M12 2a10 10 0 1 0 .01 0M12 6l5 6-5 6-5-6z','قیمت',fmt(c.price))}
+      ${metric('M2 7h19l-5-5M22 17H3l5 5','اجاره',rent)}
+      ${prop?metric(hotel?'M5 21V3h14v18ZM9 8h1m4 0h1M9 13h1m4 0h1M12 21v-4':'M2 11l10-9 10 9M5 8v13h14V8M12 21v-7',hotel?'هتل':'خانه',fmt(hotel?1:c.houses||0)):''}
+    </div>
+  </div>`;
+}
+
 function cardHTML(card){
   const cell = BOARD[card.pos];
   const owner = cell.owner !== undefined ? G.players[cell.owner] : null;
@@ -3052,7 +3079,7 @@ function cardHTML(card){
     actions = `<button class="hbtn buy" onclick="resolveBuy(false)">خرید — ${fmt(cell.price)}</button>
                <button class="hbtn sec" onclick="resolveBuy(true)">${G.auctionEnabled?'به مزایده بگذار':'رد کردن'}</button>`;
   } else {
-    actions = `<button class="hbtn sec" onclick="closeCard()">بستن</button>`;
+    actions = `<button class="hbtn sec pcard-x" onclick="closeCard()">بستن</button>`;
     if (p && (!netGame()||p.id===online.seat) && !p.isBot && !p.bankrupt && owner && owner.id === p.id && !G.animating && !G.auction && !G.over){
       if (isProp && canBuildOn(p, cell)){
         actions += `<button class="hbtn buy" onclick="buildHouse(${card.pos})">ساخت — ${fmt(GROUPS[cell.group].houseCost)}</button>`;
@@ -3066,21 +3093,20 @@ function cardHTML(card){
     }
   }
 
-  const showClose = !isBuy;
+  if (cell.price) return `<div class="pcard deed">
+    ${deedFace(card.pos)}
+    ${isBuy?'':`<details><summary>جدول اجاره</summary><table class="pcard-rent">${rows}</table></details>`}
+    <div class="pcard-actions">${actions}</div>
+  </div>`;
 
   return `<div class="pcard" style="--pc:${color}">
     <div class="pcard-strip"></div>
     <div class="pcard-head">
       <div class="pcard-title">${esc(cell.name)}</div>
-      ${showClose ? `<button class="pcard-x" aria-label="بستن کارت" onclick="closeCard()">✕</button>` : ''}
+      <button class="pcard-x" aria-label="بستن کارت" onclick="closeCard()">✕</button>
     </div>
-    ${cell.price !== undefined ? `<div class="pcard-price">قیمت: ${fmt(cell.price)} هزار تومان</div>` : ''}
-    ${owner ? `<div class="pcard-sub">مالک: <span style="border-inline-start:4px solid ${owner.color};padding-inline-start:5px">${esc(owner.name)}</span></div>` : (cell.t === 'prop' || cell.t === 'rr' || cell.t === 'utility' ? `<div class="pcard-sub">بدون مالک</div>` : '')}
-    ${owner&&!cell.mortgaged?`<div class="pcard-sub">اجاره فعلی ${fmt(calcRent(cell,card.pos,G.dice))}</div>`:''}
-    ${cell.mortgaged ? `<div class="pcard-mortgaged">🔒 رهن</div>` : ''}
-    ${isProp && cell.houses > 0 ? `<div class="pcard-houses">${cell.houses === 5 ? '🏨 هتل' : fmt(cell.houses) + ' خانه'}</div>` : ''}
-    ${rows ? `<table class="pcard-rent">${rows}</table>` : ''}
-    ${!isProp && !['rr','utility'].includes(cell.t) ? `<div class="pcard-hint">${esc(DESCS[cell.t] || '')}</div>` : ''}
+    ${Landmarks.tile(card.pos,cell.t)}
+    <div class="pcard-hint">${esc(DESCS[cell.t] || '')}</div>
     <div class="pcard-actions">${actions}</div>
   </div>`;
 }
@@ -3156,6 +3182,7 @@ function fitBoard(){
 function renderBoard(){
   const boardEl = document.getElementById('board');
   if (!boardEl) return;
+  observeRemoteLanding();
   let html = '';
   for (let pos = 0; pos < BOARD.length; pos++){
     html += cellHTML(BOARD[pos], pos);
@@ -4360,13 +4387,29 @@ function resetFocus(){
  wrap5.classList.remove('focusing');el('peek5').hidden=true;buy5.hidden=true;buy5.innerHTML='';
 }
 function describe5(pos){
- const c=BOARD[pos],owner=G.players[c.owner];
- const data=[c.price?'قیمت '+fmt(c.price):'',owner?'مالک '+esc(owner.name):c.price?'بدون مالک':'',
-  c.mortgaged?'در رهن':owner?'اجاره '+fmt(calcRent(c,pos,G.dice)):'',c.t==='tax'?'مالیات '+fmt(c.amount):'',!c.price&&c.t!=='tax'?esc(DESCS[c.t]||''):''];
- return `<b>${esc(c.name)}</b>${data.filter(Boolean).join(' · ')}${c.price||c.amount?'<small> (هزار تومان)</small>':''}`
+ const c=BOARD[pos];
+ if(c.price)return deedFace(pos);
+ return `<b>${esc(c.name)}</b>${c.t==='tax'?'مالیات '+fmt(c.amount)+' هزار تومان':esc(DESCS[c.t]||'')}`
 }
 function inspect5(pos){
  popup('اطلاعات کاشی',`<select aria-label="کاشی" onchange="el('detail5').innerHTML=describe5(+this.value)">${options(BOARD.map((c,i)=>fmt(i+1)+' · '+c.name),BOARD.map((_,i)=>i),pos)}</select><article id="detail5">${describe5(pos)}</article>`)
+}
+// Read-only landing preview for remote turns and bots without a purchase prompt.
+let lastRoomPositions;
+function observeRemoteLanding(){
+ if(!netGame()){lastRoomPositions=null;return}
+ const previous=lastRoomPositions;
+ lastRoomPositions={code:online.code,positions:G.players.map(p=>p.pos)};
+ if(previous?.code!==online.code || G.over || G.auction || G.pending || G.pendingOffer)return;
+ const moved=G.players.find((p,i)=>previous.positions[i]!==p.pos && BOARD[p.pos].price);
+ if(moved)previewDeed(moved.pos);
+}
+function previewDeed(pos){
+ if(G.card&&!G.cardClosed || focusNode || el('app').inert)return;
+ const peek=el('peek5');
+ clearTimeout(focusTimer);
+ peek.innerHTML=deedFace(pos);peek.hidden=false;
+ focusTimer=setTimeout(()=>{peek.hidden=true},1700);
 }
 function focusLanding(p){
  if(G.over)return;
@@ -4374,6 +4417,7 @@ function focusLanding(p){
  // Special tiles already have a notice. Keep the central actions available.
  if(c.price && (!p.isBot||owner&&!owner.isBot&&owner!==p&&!c.mortgaged))focus5(p.pos);
  else{
+  if(c.price&&!G.pending)previewDeed(p.pos);
   const tile=el('board').children[p.pos];tile?.classList.add('spot5');
   if(view3D&&gl){
    const mat=gl.cells[p.pos].userData.face.material;
@@ -4437,6 +4481,7 @@ try {
 </script><script src="/online.js"></script><script src="/js/journey.js"></script>
 <script>
 const boardEvents=createBoardEvents({
+  hero:Landmarks.event,
   player:id=>G.players[id], tile:pos=>BOARD[pos], card:id=>[...CHANCE,...CC].find(c=>c.id===id),
   opponent:p=>!!netGame() && online.seat!==p.id,
   shared:()=>!netGame() && G.players.filter(p=>!p.isBot).length>1,

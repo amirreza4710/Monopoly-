@@ -62,6 +62,7 @@ function createBoardEvents(ui){
     button.title='بستن رویداد'
     button.innerHTML=`
       <span class="event-who">${ui.token(p)}<bdi>${ui.esc(p.name)}</bdi>${role?'<small>'+role+'</small>':''}</span>
+      ${ui.hero(event)}
       <span class="event-close" aria-hidden="true">${ui.icon('close')}</span>
       <span class="event-heading">${ui.icon(icon)}${ui.esc(title)}</span>
       <span class="event-detail">${ui.esc(detail)}</span>
