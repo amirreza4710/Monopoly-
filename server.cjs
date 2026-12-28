@@ -104,15 +104,21 @@ async function api(req,res,b){
  need(r&&seat>=0,403);need(r.version===b.version,409,'وضعیت بازی تغییر کرده است.')
  if(op==='finishNow')need(r.host===id&&r.save,403,'فقط میزبان می‌تواند بازی را پایان دهد.')
  if(!r.save)need(op==='start'&&r.host===id&&list.length>=2,409,'برای شروع حداقل دو بازیکن لازم است.')
- const save=await game(list.map(p=>p.name),r.rounds,JSON.parse(r.save),seat,b)
+ // Carry recent notices across polling gaps, outside the rules snapshot.
+ const previous=JSON.parse(r.save)
+ const notices=previous?.notices||[]
+ const save=await game(list.map(p=>p.name),r.rounds,previous,seat,b,event=>{
+  notices.push({...event,version:r.version+1})
+ })
+ save.notices=notices.slice(-100)
  need(run('UPDATE rooms SET save=?,version=version+1,updated=? WHERE code=? AND version=?',JSON.stringify(save),Date.now(),code,r.version).changes,409,'وضعیت بازی تغییر کرده است.')
  return view(code,id)
 }
 const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','favicon.ico':'image/x-icon','icon.png':'image/png','mark.svg':'image/svg+xml','online.js':'text/javascript;charset=utf-8','online.css':'text/css;charset=utf-8'}))
 assets.set('assets/lalezar.woff2','font/woff2')
 assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
-for(const file of ['tokens','components','mobile','journey'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
-for(const file of ['audio','motion','presentation','journey'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
+for(const file of ['tokens','components','mobile','journey','events'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
+for(const file of ['audio','motion','presentation','journey','events'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
 for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')
 http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')

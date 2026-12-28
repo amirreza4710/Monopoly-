@@ -1,0 +1,36 @@
+/* The layer shares the board's grid area but never its zoom, pan or perspective. */
+#eventLayer {
+  grid-area:board;align-self:start;justify-self:center;min-width:0;min-height:0;
+  width:min(94%,360px);position:relative;z-index:42;pointer-events:none;
+  margin-top:clamp(6px,2dvh,20px)
+}
+.panel-hidden #eventLayer,body.three-mode #eventLayer{margin-top:58px}
+#app[inert] #eventLayer,body:has(#eventCard) #peek5{visibility:hidden}
+#eventCard {
+  --ink:#865723;--edge:#ce9e54;display:grid;position:relative;pointer-events:auto;
+  background:linear-gradient(#fff7e6ee,#fff7e6ee),#fff7e6 url(/assets/tile.svg);border:1px solid var(--edge);
+  border-radius:19px;color:#173239;box-shadow:0 8px 28px #081e2940,inset 0 0 0 4px #fff7e6,inset 0 0 0 5px var(--edge);
+  width:100%;padding:11px 18px 13px;text-align:center;line-height:1.48;
+  font-variant-numeric:tabular-nums;font-size:14px;touch-action:manipulation;
+  animation:lay-card .19s ease-out
+}
+#eventCard.gain{--ink:#086158;--edge:#329584}
+#eventCard.loss{--ink:#a0362a;--edge:#c47556}
+#eventCard .event-who,#eventCard .event-heading{display:flex;justify-content:center;align-items:center;gap:7px}
+#eventCard .event-who{font-weight:800;padding-inline:19px}
+#eventCard .event-who bdi{overflow-wrap:anywhere}
+#eventCard .event-who small{font-size:13px;color:#485e60;white-space:nowrap}
+#eventCard .token{--ts:22px;flex:none}
+#eventCard .event-close{position:absolute;left:12px;top:12px}
+#eventCard .glyph{margin:0;width:19px;height:19px}
+#eventCard .event-heading{font:400 22px/1.35 Lalezar,Vazirmatn,sans-serif;color:var(--ink)}
+#eventCard strong{font-size:19px;color:var(--ink);font-weight:900}
+#eventCard.compact-event{width:min(100%,316px);margin:auto;padding-block:8px;line-height:1.35}
+#eventCard.compact-event .event-heading{font-size:19px}
+#eventCard.compact-event strong{font-size:17px}
+@media(max-height:500px){
+  #eventCard{padding-block:7px;font-size:13px;line-height:1.25}
+  #eventCard .event-heading,#eventCard strong{font-size:17px}
+}
+@keyframes lay-card{from{opacity:0;transform:translateY(-6px) rotate(-1deg)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#eventCard{animation:none}}

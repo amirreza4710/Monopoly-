@@ -35,13 +35,13 @@ const TableAudio = (() => {
     tactile=haptics
     if(!enabled)stop()
   }
-  function play(name,bot=false,fast=false){
+  function play(name,bot=false,fast=false,special=false){
     if(document.hidden)return
     const now=performance.now()
     if((bot||fast)&&['step','turn'].includes(name))return
     if(now-(last.get(name)??-1000)<(bot||fast?275:75))return
     last.set(name,now)
-    if(tactile&&!bot&&['buy','auction','victory'].includes(name))navigator.vibrate?.(14)
+    if(tactile&&!bot&&(special?['coin','tax','jail']:['buy','auction','victory']).includes(name))navigator.vibrate?.(14)
     if(!enabled||ctx?.state!=='running')return
     if(name==='victory')stop()
     for(const [hz,ms,delay=0] of cues[name]){

@@ -176,7 +176,7 @@ function showNet(room){
   return
  }
  if(!before?.save){
-  dismiss();stopActivity();el('setup').classList.add('hidden');ensureDefs();ensureAudio()
+  boardEvents.reset();dismiss();stopActivity();el('setup').classList.add('hidden');ensureDefs();ensureAudio()
  }
  resetFocus();closeTrade();hideAuctionModal();el('offerModal').classList.add('hidden')
  const save=room.save
@@ -191,14 +191,15 @@ function showNet(room){
  if(G.auction)renderAuctionModal()
  if(G.pendingOffer?.toId===room.seat)showOfferModal(G.pendingOffer)
  if(G.pending&&room.seat===G.current)focus5(G.pending.pos)
+ if(before?.code===room.code && room.version>before.version){
+  for(const event of save.notices||[])if(event.version>before.version)boardEvents.add(event)
+ }
  if(before?.save&&before.code===room.code&&room.version>before.version){
   const old=before.save.state
   const changed=fn=>G.players.some((p,i)=>fn(p,old.players[i]))
   if(G.over&&!old.over)cue('victory')
   else if(G.auction&&!old.auction)cue('auction')
-  else if(changed((p,q)=>p.jail&&!q.jail))cue('jail')
   else if(changed((p,q)=>(p.stats.purchases||0)>(q.stats.purchases||0)))cue('buy')
-  else if(changed((p,q)=>p.stats.cards>q.stats.cards))cue('card')
   else if(changed((p,q)=>(p.stats.income||0)>(q.stats.income||0)))cue('rent')
   else if(changed((p,q)=>p.stats.rolls>q.stats.rolls))cue('dice')
   else if(old.current!==G.current)cue('turn')
