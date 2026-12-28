@@ -583,6 +583,8 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 <link rel="stylesheet" href="/styles/mobile.css">
 <link rel="stylesheet" href="/styles/journey.css">
 <link rel="stylesheet" href="/styles/events.css">
+<link rel="stylesheet" href="/styles/table.css">
+<script src="/js/rivals.js"></script>
 <script src="/js/events.js"></script>
 <script src="/js/presentation.js"></script>
 <script src="/js/audio.js"></script>
@@ -662,6 +664,8 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
     </div>
     <div id="levelBox" hidden><label for="levelAll">مهارت ربات‌ها</label><select id="levelAll" onchange="Journey.level(this.value)"></select></div>
     <div id="soloPace">
+      <div id="personalities" role="group" aria-label="شخصیت ربات‌ها"></div>
+      <small id="rivalHint"></small>
       <div id="pace" role="group" aria-labelledby="paceTitle">
         <span id="paceTitle">ریتم بازی</span>
         <div class="seg">
@@ -718,6 +722,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 </dialog>
 <div id="app">
   <aside class="panel" id="panel"></aside>
+  <div id="rivalLine" role="status" hidden></div>
   <div id="eventLayer" role="status" aria-atomic="true" aria-live="polite"></div>
   <div class="board-wrap" id="boardWrap">
     <div id="cameraBar">
@@ -758,6 +763,10 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
             <input type="checkbox" id="setSound" aria-label="صدا" onchange="Settings.setSound(this.checked)">
             <span class="switch-track"><span class="switch-thumb"></span></span>
             <span>صدا</span><span class="switch-text" id="setSoundText"></span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="reactionCheck" onchange="Settings.reactions=this.checked;Settings.save();reactions.reset()">
+            <span class="switch-track"><span class="switch-thumb"></span></span>واکنش ربات‌ها
           </label>
           <label id="hapticRow" class="switch" hidden>
             <input type="checkbox" id="hapticCheck" aria-label="لرزش کوتاه" onchange="Settings.haptics=this.checked;Settings.save();Settings.refreshUI()">
@@ -1309,6 +1318,7 @@ function calcRent(cell, pos, dice, extra=1){
 // Capture resolved facts only. Notifications never enter G or the dice stream.
 function announce(p,kind,amount,card){
   boardEvents.add({player:p.id,pos:p.pos,kind,amount,card:card?.id,bankrupt:p.bankrupt});
+  if(kind==='gotojail'||kind==='triple'||card?.jail)reactions.say(p,'jail');
 }
 
 function movePlayer(p, steps){
@@ -1408,6 +1418,7 @@ function landOn(p, noChain = false, rentMult = 1, fixedRent = null){
           cue(rent>=G.startMoney*.25?'heavy':'rent');
           const paid=pay(p,owner,rent)?rent:G.lastPaid;
           if(noChain)announce(p,'rent',-paid);
+          if(paid>=G.startMoney*.25){reactions.say(p,'paid');reactions.say(owner,'rent')}
           owner.stats.income=(owner.stats.income||0)+paid;
         }
       }
@@ -1723,6 +1734,7 @@ function resolveBuy(skip){
     p.money -= cell.price;
     cell.owner = p.id;p.stats.purchases=(p.stats.purchases||0)+1;
     log(`${p.name} ${cell.name} را خرید`);
+    reactions.acquired(p,cell);
     cue('buy');
     G.pending = null;
     if (G.card && G.card.mode === 'buy') G.card = null;
@@ -1951,6 +1963,9 @@ function endAuction(winnerId, amount) {
     if (winner && winner.money >= amount) {
       winner.money -= amount;winner.stats.purchases=(winner.stats.purchases||0)+1;
       cell.owner = winnerId;
+      reactions.say(winner,'win');
+      const rival=G.players.find(q=>q.isBot&&q.style>=8&&q!==winner&&A.history.some(h=>h.startsWith(q.name+': ')&&!h.endsWith('انصراف')));
+      reactions.say(rival,'lost');
       log(`🏆 ${winner.name} ${cell.name} را در مزایده به ${fmt(amount)} هزار تومان برد`);
       cue('auction');
     } else {
@@ -2133,6 +2148,7 @@ function endTurn(){
 }
 
 function initGame(playerDefs){
+  reactions.reset();
   boardEvents.reset();
   el('panel').scrollTop=0;
   animGen++;
@@ -2196,6 +2212,7 @@ function initGame(playerDefs){
 }
 
 function newGame(){
+  reactions.reset();
   el('app').inert=el('floatBtns').inert=false;
   if(running&&!G.over&&!saveGame()&&!confirm("ذخیره نشد. بدون ذخیره خارج شوید؟"))return;running=false;G.paused=false;
   boardEvents.reset();el('break5').close();el('stop5').hidden=true;resetFocus();stopActivity();
@@ -2301,13 +2318,13 @@ function botTryInitiateTrade(bot){
   const maxPay = bot.money - reserve;
   if (maxPay < Math.floor(want.price * 1.1)) return false;
 
-  const mult = (bot.style===3?1.4:1.15)+rngBot()*.35;
+  const mult = (bot.style===10?1.5:bot.style===3?1.4:1.15)+rngBot()*.35;
   const offerMoney = Math.min(maxPay, Math.floor(want.price * mult / 10) * 10);
   const offer = { fromId: bot.id, toId: target.id, give: [], get: [wantPos],
     giveMoney: offerMoney, getMoney: 0, giveCard: false, getCard: false };
   if (!validateTradeNow(offer)) return false;
 
-  G.botTradeCooldown = bot.style===3?2:6;
+  G.botTradeCooldown = bot.style===10?1:bot.style===3?2:6;
   log(`🤖 ${bot.name} برای خرید ${want.name} به ${target.name} پیشنهاد ${fmt(offerMoney)} هزار تومان داد`);
 
   if (target.isBot){
@@ -2330,7 +2347,7 @@ function botWantsToBuy(p, cell){
   return budget5(p,cell)>=cell.price;
 }
 function botBuildHouses(p){
-  const reserve = Math.round(reserve5(p)*(p.style===4?.55:1));
+  const reserve = Math.round(reserve5(p)*(p.style===9?.45:p.style===4?.55:1));
   let safety = 30;
   while (safety-- > 0){
     const candidates = BOARD.filter(c =>
@@ -2338,7 +2355,7 @@ function botBuildHouses(p){
     );
     if (!candidates.length) break;
     candidates.sort((a,b) => {
-      if(p.style===4||p.level>=2)return buildReturn(b)-buildReturn(a);
+      if(p.style===4||p.style===9||p.level>=2)return buildReturn(b)-buildReturn(a);
       if (a.houses !== b.houses) return b.houses - a.houses;
       return GROUPS[a.group].houseCost - GROUPS[b.group].houseCost;
     });
@@ -2706,6 +2723,8 @@ function applyTrade(offer){
     from.jailFreeCards.push(deckName);
     G.jailFreeHeld[deckName] = from.id;
   }
+  for(const pos of offer.give)reactions.acquired(to,BOARD[pos]);
+  for(const pos of offer.get)reactions.acquired(from,BOARD[pos]);
   log(`معامله انجام شد`);
   cue('trade');
   render();
@@ -2757,7 +2776,17 @@ function openStats(){
 
 
 // ==================== Setup UI ====================
+function updateRivals(){
+ const bots=playerConfig.filter(p=>p.isBot)
+ const style=bots[0]?.style??1
+ el('rivalHint').textContent=bots.some(b=>(b.style??1)!==style)?'شخصیت‌های ترکیبی':style>=8?'برای بازگشت به حالت کلاسیک، دوباره روی تیپ بزن.':'حالت فعلی · '+personalities[style]
+ Rivals.controls(el('personalities'),playerConfig,value=>{
+   for(const b of bots)b.style=value
+   renderPlayerRows()
+ })
+}
 function renderPlayerRows(){
+  updateRivals();
   ensureDefs();
   const container = document.getElementById('playerRows');
   container.innerHTML = playerConfig.map((p,i) => {
@@ -2825,7 +2854,9 @@ function addPlayerRow(isBot=true, refresh=true){
   const used = new Set(playerConfig.map(p=>p.name.trim()));
   const name = DEFAULT_NAMES.find(n=>!used.has(n));
   const level=isBot && el('levelBox').hidden===false && el('levelAll').value!=='' ? +el('levelAll').value : 1;
-  playerConfig.push({ name, color:availColor, shape:availShape, isBot, level });
+  const selected=playerConfig.find(b=>b.isBot)?.style;
+  const inherit=isBot&&!el('levelBox').hidden&&selected>=8&&playerConfig.every(b=>!b.isBot||b.style===selected);
+  playerConfig.push({ name, color:availColor, shape:availShape, isBot, level, ...(inherit?{style:selected}:{}) });
   if(refresh) renderPlayerRows();
 }
 function removePlayer(i){
@@ -3322,7 +3353,7 @@ const THEMES = [
 ];
 
 const Settings = {
-  theme:'auto', haptics:false, sound:true, speed:3, boardSize:1,
+  theme:'auto', reactions:true, haptics:false, sound:true, speed:3, boardSize:1,
 
   load(){
     try {
@@ -3330,7 +3361,7 @@ const Settings = {
       if (raw){
         const obj = JSON.parse(raw);
         if (obj.theme && THEMES.some(t => t.id === obj.theme)) this.theme = obj.theme;
-        this.haptics=obj.haptics===true;
+        this.haptics=obj.haptics===true;this.reactions=obj.reactions!==false;
         if (typeof obj.sound === 'boolean') this.sound = obj.sound;
         if (typeof obj.speed === 'number' && obj.speed >= 0.5 && obj.speed <= 10) this.speed = obj.speed;
         if (typeof obj.boardSize === 'number' && obj.boardSize >= 0.6 && obj.boardSize <= 2) this.boardSize = obj.boardSize;
@@ -3345,7 +3376,7 @@ const Settings = {
   save(){
     try {
       localStorage.setItem('mono_settings', JSON.stringify({
-        theme:this.theme, haptics:this.haptics, sound:this.sound, speed:this.speed, boardSize:this.boardSize
+        theme:this.theme, reactions:this.reactions, haptics:this.haptics, sound:this.sound, speed:this.speed, boardSize:this.boardSize
       }));
     } catch(e){}
   },
@@ -3365,6 +3396,7 @@ const Settings = {
   refreshUI(){
     TableAudio.configure(this.sound,this.haptics);
     el('hapticRow').hidden=!navigator.vibrate;
+    el('reactionCheck').checked=this.reactions;
     el('hapticCheck').checked=this.haptics;
     el('hapticText').textContent=this.haptics?'روشن':'خاموش';
     el('floatMute').innerHTML=TableUI.icon(this.sound?'sound':'mute');
@@ -3983,6 +4015,7 @@ function compareScore(a,b){
 }
 function canFinishNow(){return running&&!G.over&&G.players.length&&(!netGame()||online.host)}
 function finishMatch(reason){
+ reactions.reset();
  if(G.over)return;
  const alive=G.players.filter(p=>!p.bankrupt).sort(compareScore);
  G.winners=alive.filter(p=>compareScore(p,alive[0])===0).map(p=>p.id);
@@ -4100,6 +4133,7 @@ function archiveMatch(){
  commit(next);
 }
 function resumeGame(id){
+ reactions.reset();
  if(!db.games[id])return;const s=copy(db.games[id]);el('panel').scrollTop=0;
  boardEvents.reset();stopActivity();dismiss();rollBase=null;resetFocus();
  Object.assign(G,{phase:"idle",cardClosed:false,hotseat:false,log:[]},s.state,{id,paused:false,animating:false,over:false});
@@ -4205,7 +4239,7 @@ function records(id){
 
 
 const categories={games:'مسابقات',profiles:'پروفایل‌ها',presets:'قوانین شخصی',history:'تاریخچه و آمار',awards:'دستاوردها',settings:'تنظیمات ظاهری'};
-const preferences=()=>({theme:Settings.theme,haptics:Settings.haptics,sound:Settings.sound,speed:Settings.speed,boardSize:Settings.boardSize});
+const preferences=()=>({reactions:Settings.reactions,theme:Settings.theme,haptics:Settings.haptics,sound:Settings.sound,speed:Settings.speed,boardSize:Settings.boardSize});
 function backupPage(){
  const rows=Object.entries(categories).map(([k,t])=>{
   const data=k==='settings'?{app:{name:'تم، صدا، اندازه و سرعت'}}:db[k];
@@ -4246,7 +4280,7 @@ function verifyGame(s,id){
  checkRules(g.rules);
  require5(s.board.length===40&&s.board.every(([o,h,m])=>(o===null||player(o))&&integer5(h)&&h<=5&&typeof m==='boolean'));
  require5(s.random.length===2&&s.random.every(Number.isInteger)&&Array.isArray(g.log)&&Number.isFinite(g.remaining));
- g.players.forEach((p,i)=>require5(p.id===i&&cell(p.pos)&&integer5(p.money)&&typeof p.name==='string'&&PALETTE.includes(p.color)&&SHAPES.includes(p.shape)&&(!p.profile||validId(p.profile))&&p.stats&&Array.isArray(p.jailFreeCards)&&(!p.isBot||integer5(p.style)&&p.style<7&&integer5(p.level)&&p.level<4)));
+ g.players.forEach((p,i)=>require5(p.id===i&&cell(p.pos)&&integer5(p.money)&&typeof p.name==='string'&&PALETTE.includes(p.color)&&SHAPES.includes(p.shape)&&(!p.profile||validId(p.profile))&&p.stats&&Array.isArray(p.jailFreeCards)&&(!p.isBot||integer5(p.style)&&(p.style<7||[8,9,10].includes(p.style))&&integer5(p.level)&&p.level<4)));
  for(const k of ['chance','cc'])require5(Array.isArray(g.decks[k])&&g.decks[k].every(c=>(k==='chance'?CHANCE:CC).some(v=>JSON.stringify(v)===JSON.stringify(c))));
  const pair=d=>Array.isArray(d)&&d.length===2&&d.every(x=>integer5(x)&&x>=1&&x<=6);
  require5(g.log.every(m=>typeof m==='string')&&g.jailFreeHeld&&['idle','rolled','auction',undefined].includes(g.phase));
@@ -4312,18 +4346,18 @@ function import5(){
   next[k][key]=value;
  }
  if(!commit(next))return alert('فضای کافی برای بازیابی وجود ندارد.');
- if(prefs){for(const k of Object.keys(preferences()))Settings[k]=k==="haptics"?prefs[k]===true:prefs[k];Settings.save();Settings.apply(false)}
+ if(prefs){for(const k of Object.keys(preferences()))Settings[k]=k==="reactions"?prefs[k]!==false:k==="haptics"?prefs[k]===true:prefs[k];Settings.save();Settings.apply(false)}
  dismiss();refreshResumeRow();renderPlayerRows();toast('بازیابی انجام شد')
 }
 
 
-const personalities=['محافظه‌کار','متعادل','تهاجمی','معامله‌گر','سرمایه‌گذار','غیرقابل‌پیش‌بینی','انحصارشکن','تصادفی'];
+const personalities=['محافظه‌کار','متعادل','تهاجمی','معامله‌گر','سرمایه‌گذار','غیرقابل‌پیش‌بینی','انحصارشکن','تصادفی',...Rivals.names];
 const skills=['آسان','معمولی','سخت','حرفه‌ای'];
 const lineup=['پریسا','آرش','کاوه','نیلوفر','بهرام','لیلا','سینا'];
 function playerTools(p,i){
  if(!p.isBot)return `<select class="playerTools" aria-label="پروفایل بازیکن" onchange="pickProfile(${i},this.value)"><option value="">مهمان</option>${Object.entries(db.profiles).map(([id,v])=>`<option value="${id}" ${p.profile===id?'selected':''}>${esc(v.icon)} ${esc(v.name)}</option>`).join('')}</select>`;
  return `<div class="playerTools airow"><select aria-label="ربات آماده" onchange="presetBot(${i},this.value)"><option value="">ربات آماده</option>${options(lineup,[0,1,2,3,4,5,6],null)}</select>
- <select aria-label="شخصیت" onchange="playerConfig[${i}].style=+this.value">${options(personalities,[0,1,2,3,4,5,6,7],p.style??1)}</select>
+ <select aria-label="شخصیت" onchange="playerConfig[${i}].style=+this.value;updateRivals()">${options(personalities,personalities.map((_,i)=>i),p.style??1)}</select>
  <select aria-label="دشواری" onchange="playerConfig[${i}].level=+this.value">${options(skills,[0,1,2,3],p.level??1)}</select></div>`
 }
 function presetBot(i,v){
@@ -4333,7 +4367,7 @@ function presetBot(i,v){
  renderPlayerRows();
 }
 function reserve5(p){
- const style=[1.7,1,.46,.92,.85,.35+(p.mood??.5)*1.45,1][p.style]??1;
+ const style=[1.7,1,.46,.92,.85,.35+(p.mood??.5)*1.45,1,1,1.85,.4,.85][p.style]??1;
  return Math.round(Math.min(G.startMoney*.25,150*G.startMoney/1500)*style*(p.level===0?.35:1))
 }
 function buildReturn(c){return (c.rent[c.houses+1]-c.rent[c.houses]*(c.houses?1:2))*G.rentMult/GROUPS[c.group].houseCost}
@@ -4354,7 +4388,8 @@ function budget5(p,cell){
   weight+=block?.24:deals&&!full?-.13:.07;
  }
  weight+=[-.13,0,full?.55:.23,.08,owned?.2:-.05,(p.mood??.5)-.5,block?.72:0][p.style]||0;
- const floor=full&&p.style!==0?.25:1;
+ weight+=Rivals.strategy(p,full,owned,block);
+ const floor=full&&p.style!==0&&p.style!==8?.25:1;
  return Math.max(0,Math.min(Math.floor(cell.price*weight),p.money-Math.floor(reserve5(p)*floor)));
 }
 function counter5(o,res){
@@ -4475,6 +4510,10 @@ try {
 
 </script><script src="/online.js"></script><script src="/js/journey.js"></script>
 <script>
+const reactions=Rivals.reactions({
+ tiles:()=>BOARD,
+ allowed:()=>Settings.reactions&&running&&!G.over&&!netGame()&&G.players.filter(p=>!p.isBot).length===1
+})
 const boardEvents=createBoardEvents({
   hero:Landmarks.event,
   player:id=>G.players[id], tile:pos=>BOARD[pos], card:id=>[...CHANCE,...CC].find(c=>c.id===id),

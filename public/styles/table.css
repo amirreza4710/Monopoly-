@@ -1,0 +1,7 @@
+#personalities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-block:10px}
+#personalities button{display:grid;justify-items:center;align-content:center;gap:4px;background:var(--card-bg);color:var(--text);border:1px solid var(--border);border-radius:12px;font:700 13px/1.55 Vazirmatn;padding:8px 2px}
+#personalities .glyph{width:23px;height:23px;margin:0;color:var(--gold)}
+#personalities [aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#personalities [aria-pressed=true] .glyph{color:inherit}
+#rivalLine{grid-area:board;z-index:39;align-self:start;justify-self:center;max-width:94%;margin-top:8px;pointer-events:none;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:#113b42;color:#fff2d4;border:1px solid #cca76b;border-radius:18px;padding:6px 14px;font-size:14px}
+#app[inert] #rivalLine,body:has(#eventCard) #rivalLine,body:has(.modal-overlay:not(.hidden)) #rivalLine{visibility:hidden}

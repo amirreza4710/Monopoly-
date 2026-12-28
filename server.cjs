@@ -117,8 +117,8 @@ async function api(req,res,b){
 const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','favicon.ico':'image/x-icon','icon.png':'image/png','mark.svg':'image/svg+xml','online.js':'text/javascript;charset=utf-8','online.css':'text/css;charset=utf-8'}))
 assets.set('assets/lalezar.woff2','font/woff2')
 assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
-for(const file of ['tokens','components','mobile','journey','events'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
-for(const file of ['audio','motion','presentation','journey','events'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
+for(const file of ['tokens','components','mobile','journey','events','table'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
+for(const file of ['audio','motion','presentation','journey','events','rivals'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
 for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')
 http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
