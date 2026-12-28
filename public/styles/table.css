@@ -5,3 +5,14 @@
 #personalities [aria-pressed=true] .glyph{color:inherit}
 #rivalLine{grid-area:board;z-index:39;align-self:start;justify-self:center;max-width:94%;margin-top:8px;pointer-events:none;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:#113b42;color:#fff2d4;border:1px solid #cca76b;border-radius:18px;padding:6px 14px;font-size:14px}
 #app[inert] #rivalLine,body:has(#eventCard) #rivalLine,body:has(.modal-overlay:not(.hidden)) #rivalLine{visibility:hidden}
+
+/* The thumbnail and the downloaded file are the very same PNG. */
+.story{display:grid;grid-template-columns:minmax(64px,32%) 1fr;gap:6px;width:min(100%,410px);align-items:stretch}
+.story .story-preview{grid-row:span 2;overflow:hidden;background:#102d43;border:1px solid var(--brass);border-radius:8px;padding:0;min-height:92px}
+.story img{display:block;width:100%;height:100%;object-fit:contain}
+.story .hbtn{white-space:normal;font-size:14px;min-height:44px;padding:5px}
+.story small{grid-column:1/-1}
+.story small:empty{display:none}
+#storyZoom{border:0;background:#0b2136;padding:0;width:min(94vw,70dvh);border-radius:14px}
+#storyZoom img{width:100%;display:block}
+#storyZoom button{display:block;width:100%;min-height:44px;background:#113b42;color:#fff2d4}

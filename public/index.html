@@ -585,6 +585,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 <link rel="stylesheet" href="/styles/events.css">
 <link rel="stylesheet" href="/styles/table.css">
 <script src="/js/rivals.js"></script>
+<script src="/js/story.js"></script>
 <script src="/js/events.js"></script>
 <script src="/js/presentation.js"></script>
 <script src="/js/audio.js"></script>
@@ -594,6 +595,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 
 <svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 
+<dialog id="storyZoom"><img alt="کارت نتیجهٔ مسابقه"><button onclick="el('storyZoom').close()">بستن</button></dialog>
 <div id="floatBtns">
   <button class="fbtn" onclick="toggleFullscreen()" title="تمام‌صفحه">⛶</button>
   <button class="fbtn" onclick="toggle3D()" aria-label="تغییر نما" title="تغییر نما"><span>تغییر نما</span></button>
@@ -1418,6 +1420,7 @@ function landOn(p, noChain = false, rentMult = 1, fixedRent = null){
           cue(rent>=G.startMoney*.25?'heavy':'rent');
           const paid=pay(p,owner,rent)?rent:G.lastPaid;
           if(noChain)announce(p,'rent',-paid);
+          if(paid>(matchReport.rent?.amount||0))matchReport.rent={amount:paid,from:p.id,to:owner.id,pos:p.pos};
           if(paid>=G.startMoney*.25){reactions.say(p,'paid');reactions.say(owner,'rent')}
           owner.stats.income=(owner.stats.income||0)+paid;
         }
@@ -1963,6 +1966,7 @@ function endAuction(winnerId, amount) {
     if (winner && winner.money >= amount) {
       winner.money -= amount;winner.stats.purchases=(winner.stats.purchases||0)+1;
       cell.owner = winnerId;
+      matchReport.bids[winnerId]=(matchReport.bids[winnerId]||0)+1;
       reactions.say(winner,'win');
       const rival=G.players.find(q=>q.isBot&&q.style>=8&&q!==winner&&A.history.some(h=>h.startsWith(q.name+': ')&&!h.endsWith('انصراف')));
       reactions.say(rival,'lost');
@@ -2147,7 +2151,9 @@ function endTurn(){
   else render();
 }
 
+let matchReport={bids:{}};
 function initGame(playerDefs){
+  Story.clear();matchReport={bids:{}};
   reactions.reset();
   boardEvents.reset();
   el('panel').scrollTop=0;
@@ -2212,7 +2218,7 @@ function initGame(playerDefs){
 }
 
 function newGame(){
-  reactions.reset();
+  Story.clear();reactions.reset();
   el('app').inert=el('floatBtns').inert=false;
   if(running&&!G.over&&!saveGame()&&!confirm("ذخیره نشد. بدون ذخیره خارج شوید؟"))return;running=false;G.paused=false;
   boardEvents.reset();el('break5').close();el('stop5').hidden=true;resetFocus();stopActivity();
@@ -3226,6 +3232,7 @@ function renderBoard(){
   boardEl.innerHTML = html;
   fitBoard();
   if (view3D){ sync3D(); updateCard3D(); }
+  if(G.over)mountStory();
 }
 
 let lastBalance;
@@ -3250,6 +3257,7 @@ function renderPanel(){
     el('finishDialog').close();panel.scrollTop=0;
     html+=podium(true);
     panel.innerHTML = html+newsHTML();
+    mountStory();
     refreshNews();
     return;
   }
@@ -4021,6 +4029,7 @@ function finishMatch(reason){
  G.winners=alive.filter(p=>compareScore(p,alive[0])===0).map(p=>p.id);
  G.finish=reason;G.over=true;G.animating=false;G.rolling=false;rollBase=null;G.paused=false;G.pending=G.pendingOffer=G.card=G.auction=null;
  stopActivity();resetFocus();hideAuctionModal();el('offerModal').classList.add('hidden');
+ matchReport.ended=Date.now();
  log('🏆 '+champions());archiveMatch();cue('victory');
 }
 function champions(){return G.winners.map(id=>G.players[id].name).join(' و ')+(G.winners.length>1?' • برد مشترک':' • برنده')}
@@ -4051,12 +4060,32 @@ function replayMatch(fast=false){
  el('panel').scrollTop=0;ruleSummary()
  initGame(roster)
 }
+function replayRoom(){
+ if(!netGame()||!G.over||netBusy)return;
+ const {cap,rounds}=online;
+ exitNet();openNet('create',{cap,rounds});
+}
+function mountStory(){
+ const remote=netGame();
+ const report=remote?(online.save.report||{}):matchReport;
+ const mode=remote?'آنلاین':G.players.filter(p=>!p.isBot).length===1?'تنهایی':'دورهمی';
+ const players=G.players.map(p=>{
+   const [net,hotels,houses,properties]=score(p);
+   return {...p,net,properties,buildings:hotels*5+houses};
+ });
+ Story.mount(remote?'room-'+online.code:G.id,{
+   report,mode,players,winners:G.winners,turn:G.turn,finish:G.finish,seed:remote?null:G.seed,
+   tiles:BOARD.map((c,pos)=>({...c,pos}))
+ },Landmarks.scene);
+}
 function podium(full=false){
  return `<div class="hub results"><div class="hub-logo">${TableUI.icon('cup')} ${esc(champions())}</div><b>${esc(G.finish)} · ثروت خالص (هزار تومان)</b>
+ ${Story.markup()}
+ ${netGame()?'<button class="hbtn go" onclick="replayRoom()">اتاق تازه با همان تنظیمات</button>':'<button class="hbtn go" onclick="replayMatch()">شروع مجدد فوری با همان تنظیمات</button>'}
  ${G.players.filter(p=>!p.bankrupt).sort(compareScore).map(p=>`<div class="pchip" style="--pc:${p.color}">${esc(p.name)} · ${fmt(score(p)[0])}</div>`).join('')}
  ${full?`<section class="record">${TableUI.highlights(G.players,fmt,esc)}
  <p>${G.players.map(p=>esc(p.name)+' · '+fmt(p.stats.rolls)+' پرتاب و '+fmt(p.stats.cards)+' کارت').join('<br>')}</p></section>
- ${netGame()?'<button class="hbtn go" onclick="rematchRoom()">ساخت اتاق مشابه</button><button class="hbtn sec" onclick="pause5()">اتاق‌های من</button>':'<button class="hbtn go" onclick="replayMatch()">دوباره بازی کنیم</button><button class="hbtn sec" onclick="replayMatch(true)">سناریو پایان سریع</button>'}
+ ${netGame()?'<button class="hbtn sec" onclick="pause5()">اتاق‌های من</button>':'<button class="hbtn sec" onclick="replayMatch(true)">سناریو پایان سریع</button>'}
  <button class="hbtn sec" onclick="openStats()">آمار</button><button class="hbtn sec" onclick="profilePage()">پروفایل و سوابق</button>`:''}
  <button class="hbtn sec" onclick="newGame()">بازگشت به خانه</button></div>`;
 }
@@ -4112,7 +4141,7 @@ let rollBase=null;
 function snapshot(){
  const state=copy(rollBase||G);
  state.remaining=G.remaining;state.expired=G.expired;
- return {state,time:Date.now(),board:BOARD.map(c=>[c.owner??null,c.houses||0,!!c.mortgaged]),random:[rngGame.state(),rngBot.state()]};
+ return {state,report:copy(matchReport),time:Date.now(),board:BOARD.map(c=>[c.owner??null,c.houses||0,!!c.mortgaged]),random:[rngGame.state(),rngBot.state()]};
 }
 function saveGame(){
  if(!running||G.over||!G.players.length)return;
@@ -4135,6 +4164,7 @@ function archiveMatch(){
 function resumeGame(id){
  reactions.reset();
  if(!db.games[id])return;const s=copy(db.games[id]);el('panel').scrollTop=0;
+ Story.clear();matchReport=s.report||{bids:{}};
  boardEvents.reset();stopActivity();dismiss();rollBase=null;resetFocus();
  Object.assign(G,{phase:"idle",cardClosed:false,hotseat:false,log:[]},s.state,{id,paused:false,animating:false,over:false});
  G.players.forEach(p=>{if(!db.profiles[p.profile])p.profile=null});
@@ -4278,6 +4308,11 @@ function verifyGame(s,id){
  const player=i=>integer5(i)&&i<n,cell=i=>integer5(i)&&i<40;
  require5(g.id===id&&Array.isArray(g.players)&&n>=2&&n<=8&&player(g.current)&&integer5(g.round)&&integer5(g.turn)&&Number.isFinite(s.time)&&typeof g.title==='string'&&!g.over);
  checkRules(g.rules);
+ if(s.report){
+  const {rent,bids}=s.report;
+  require5(bids&&typeof bids==='object'&&Object.values(bids).every(integer5));
+  if(rent)require5(player(rent.from)&&player(rent.to)&&cell(rent.pos)&&BOARD[rent.pos].price&&integer5(rent.amount));
+ }
  require5(s.board.length===40&&s.board.every(([o,h,m])=>(o===null||player(o))&&integer5(h)&&h<=5&&typeof m==='boolean'));
  require5(s.random.length===2&&s.random.every(Number.isInteger)&&Array.isArray(g.log)&&Number.isFinite(g.remaining));
  g.players.forEach((p,i)=>require5(p.id===i&&cell(p.pos)&&integer5(p.money)&&typeof p.name==='string'&&PALETTE.includes(p.color)&&SHAPES.includes(p.shape)&&(!p.profile||validId(p.profile))&&p.stats&&Array.isArray(p.jailFreeCards)&&(!p.isBot||integer5(p.style)&&(p.style<7||[8,9,10].includes(p.style))&&integer5(p.level)&&p.level<4)));

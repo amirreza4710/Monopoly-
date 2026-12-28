@@ -107,10 +107,25 @@ async function api(req,res,b){
  // Carry recent notices across polling gaps, outside the rules snapshot.
  const previous=JSON.parse(r.save)
  const notices=previous?.notices||[]
+ // Private dice and decks never leave the server. Keep only resolved public
+ // highlights alongside notices, outside the rules snapshot, across reconnects.
+ const report=previous?.report||{bids:{}}
+ const income=previous?.state.players.map(p=>p.stats.income||0)
+ const auctionPos=previous?.state.auction?.pos
  const save=await game(list.map(p=>p.name),r.rounds,previous,seat,b,event=>{
   notices.push({...event,version:r.version+1})
  })
  save.notices=notices.slice(-100)
+ if(op==='doRoll')for(const owner of save.state.players){
+  const amount=(owner.stats.income||0)-income[owner.id]
+  if(amount>(report.rent?.amount||0))report.rent={amount,from:seat,to:owner.id,pos:save.state.players[seat].pos}
+ }
+ if(auctionPos!=null&&!save.state.auction){
+  const winner=save.board[auctionPos][0]
+  if(winner!=null)report.bids[winner]=(report.bids[winner]||0)+1
+ }
+ if(save.state.over)report.ended=Date.now()
+ save.report=report
  need(run('UPDATE rooms SET save=?,version=version+1,updated=? WHERE code=? AND version=?',JSON.stringify(save),Date.now(),code,r.version).changes,409,'وضعیت بازی تغییر کرده است.')
  return view(code,id)
 }
@@ -118,7 +133,7 @@ const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','fa
 assets.set('assets/lalezar.woff2','font/woff2')
 assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
 for(const file of ['tokens','components','mobile','journey','events','table'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
-for(const file of ['audio','motion','presentation','journey','events','rivals'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
+for(const file of ['audio','motion','presentation','journey','events','rivals','story'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
 for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')
 http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
