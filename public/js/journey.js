@@ -97,6 +97,7 @@ function createJourney(game){
     roster.firstElementChild.toggleAttribute('hidden',solo)
     byId('editor').hidden=true
     byId('pathActions').hidden=false
+    if(solo)game.daily()
     byId('levelBox').hidden=!solo
     byId('soloPace').hidden=!solo
     byId('playerCount').hidden=solo

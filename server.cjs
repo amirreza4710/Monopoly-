@@ -133,7 +133,7 @@ const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','fa
 assets.set('assets/lalezar.woff2','font/woff2')
 assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
 for(const file of ['tokens','components','mobile','journey','events','table'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
-for(const file of ['audio','motion','presentation','journey','events','rivals','story'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
+for(const file of ['audio','motion','presentation','journey','events','rivals','story','daily'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
 for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')
 http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')

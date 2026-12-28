@@ -586,6 +586,7 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
 <link rel="stylesheet" href="/styles/table.css">
 <script src="/js/rivals.js"></script>
 <script src="/js/story.js"></script>
+<script src="/js/daily.js"></script>
 <script src="/js/events.js"></script>
 <script src="/js/presentation.js"></script>
 <script src="/js/audio.js"></script>
@@ -638,6 +639,10 @@ dialog .primary5,.rule5 button{background:var(--accent);color:var(--accent-ink)}
     </section>
     <section id="localPath" class="path-page" hidden>
       <button id="pathBack" class="path-text" onclick="Journey.back()">بازگشت</button>
+      <button id="dailyTable" onclick="playDaily()">
+        <strong>میز امروز</strong><span id="dailyStreak"></span>
+        <small id="dailyRecord"></small><span id="dailyAction">شروع</span>
+      </button>
       <h2 id="pathTitle"></h2>
       <p id="pathHint"></p>
 <dialog id="sheet5"></dialog>
@@ -2152,7 +2157,14 @@ function endTurn(){
 }
 
 let matchReport={bids:{}};
-function initGame(playerDefs){
+function playDaily(){
+ const key=DailyTable.today();
+ const saved=Object.values(db.games).find(g=>g.report?.daily===key);
+ if(saved)return resumeGame(saved.state.id);
+ ensureAudio();el('setup').classList.add('hidden');
+ initGame(DailyTable.lineup(PALETTE,SHAPES),key);
+}
+function initGame(playerDefs,daily=null){
   Story.clear();matchReport={bids:{}};
   reactions.reset();
   boardEvents.reset();
@@ -2165,7 +2177,7 @@ function initGame(playerDefs){
   G.pendingOffer = null;
   G.auction = null;
 
-  const seed = readSeed();
+  const seed = daily??readSeed();
   setSeed(seed);
   const fairEl = document.getElementById('fairDiceChk');
   const fastEl = document.getElementById('fastEndChk');
@@ -2178,7 +2190,11 @@ function initGame(playerDefs){
   G.startMoney = G.fastEnd ? 1000 : 1500;
   G.rentMult = G.fastEnd ? 1.5 : 1;
 
-  initMatch();
+  if(daily){
+    matchReport.daily=daily;
+    G.fairDice=true;G.fastEnd=true;G.auctionEnabled=true;G.hotseat=false;
+  }
+  initMatch(daily);
   BOARD.forEach(c => { c.owner = undefined; c.houses = 0; c.mortgaged = false; });
   G.players = playerDefs.map((def,i) => ({
     id:i, name:def.name, color:def.color,
@@ -3962,10 +3978,10 @@ function setRules(r){
  DESCS.go='پاداش عبور از شروع '+fmt(r.bonus)+' هزار تومان';
  DESCS.parking=r.pot?'دریافت مالیات‌های جمع‌شده':'استراحت در پارک';
 }
-function initMatch(){
- const r=activeRules();
+function initMatch(daily){
+ const r=daily?{...defaults,cash:1000,rent:1.5,end:'rounds',limit:8}:activeRules();
  setRules(r);
- Object.assign(G,{id:uid(),title:el('matchTitle').value.trim()||playerConfig.map(p=>p.name).join('، '),turn:1,round:1,pot:0,remaining:r.limit*60000,expired:false,paused:false,botTradeCooldown:0,finish:null,winners:[],focus:null});
+ Object.assign(G,{id:uid(),title:daily?'میز امروز · '+fmt(daily):el('matchTitle').value.trim()||playerConfig.map(p=>p.name).join('، '),turn:1,round:1,pot:0,remaining:r.limit*60000,expired:false,paused:false,botTradeCooldown:0,finish:null,winners:[],focus:null});
  running=true;lastTick=performance.now();
 }
 function activeRules(){
@@ -4050,6 +4066,10 @@ function confirmFinish(){
 }
 function replayMatch(fast=false){
  if(!G.over||netGame())return
+ if(matchReport.daily){
+   stopActivity();resetFocus();rollBase=null;
+   return initGame(DailyTable.lineup(PALETTE,SHAPES),matchReport.daily);
+ }
  const roster=G.players.map(({name,isBot,profile,shape,color,style,level})=>({name,isBot,profile,shape,color,style,level}))
  const title=G.title, hotseat=G.hotseat, quick=G.fastEnd
  useRules(G.rules)
@@ -4085,7 +4105,7 @@ function podium(full=false){
  ${G.players.filter(p=>!p.bankrupt).sort(compareScore).map(p=>`<div class="pchip" style="--pc:${p.color}">${esc(p.name)} · ${fmt(score(p)[0])}</div>`).join('')}
  ${full?`<section class="record">${TableUI.highlights(G.players,fmt,esc)}
  <p>${G.players.map(p=>esc(p.name)+' · '+fmt(p.stats.rolls)+' پرتاب و '+fmt(p.stats.cards)+' کارت').join('<br>')}</p></section>
- ${netGame()?'<button class="hbtn sec" onclick="pause5()">اتاق‌های من</button>':'<button class="hbtn sec" onclick="replayMatch(true)">سناریو پایان سریع</button>'}
+ ${netGame()?'<button class="hbtn sec" onclick="pause5()">اتاق‌های من</button>':matchReport.daily?'':'<button class="hbtn sec" onclick="replayMatch(true)">سناریو پایان سریع</button>'}
  <button class="hbtn sec" onclick="openStats()">آمار</button><button class="hbtn sec" onclick="profilePage()">پروفایل و سوابق</button>`:''}
  <button class="hbtn sec" onclick="newGame()">بازگشت به خانه</button></div>`;
 }
@@ -4145,15 +4165,18 @@ function snapshot(){
 }
 function saveGame(){
  if(!running||G.over||!G.players.length)return;
- const save=snapshot();
- return commit({...db,games:{...db.games,[G.id]:save}});
+ const save=snapshot(),store=failedSave||db;
+ return commit({...store,games:{...store.games,[G.id]:save}});
 }
 function archiveMatch(){
- let next=copy(db);delete next.games[G.id];
+ let next=copy(failedSave||db);delete next.games[G.id];
  const rules={...G.rules};if(rules.end==='last')delete rules.limit;
  next.history[G.id]={title:G.title,time:Date.now(),rules,reason:G.finish,players:G.players.map(p=>({
  name:p.name,profile:p.profile,won:G.winners.includes(p.id),wealth:score(p)[0],stats:p.stats,bankrupt:p.bankrupt
  }))};
+ if(matchReport.daily&&G.finish!=='پایان فوری'){
+  Object.assign(next.history[G.id],{daily:matchReport.daily,turns:G.turn});
+ }
  for(const p of next.history[G.id].players){
   if(!p.profile||!next.profiles[p.profile])continue;
   const earned=[...(p.won?['اولین برد']:[]),...(p.stats.trades?['اولین معامله']:[]),...(p.stats.hotel?['هتل‌دار']:[]),...(p.stats.purchases?['اولین خرید']:[])];
@@ -4181,6 +4204,7 @@ function resumeGame(id){
  else render();
 }
 function refreshResumeRow(){
+ DailyTable.refresh(db,fmt);
  const s=Object.values(db.games).sort((a,b)=>b.time-a.time)[0],row=el('resumeRow');
  row.classList.toggle('hidden',!s);
  el('accountBtn').classList.toggle('has-save',!!s);
@@ -4309,7 +4333,8 @@ function verifyGame(s,id){
  require5(g.id===id&&Array.isArray(g.players)&&n>=2&&n<=8&&player(g.current)&&integer5(g.round)&&integer5(g.turn)&&Number.isFinite(s.time)&&typeof g.title==='string'&&!g.over);
  checkRules(g.rules);
  if(s.report){
-  const {rent,bids}=s.report;
+  const {rent,bids,daily}=s.report;
+  if(daily!=null)require5(DailyTable.valid(daily)&&g.seed===daily&&g.fairDice&&g.rules.end==='rounds'&&g.rules.limit===8);
   require5(bids&&typeof bids==='object'&&Object.values(bids).every(integer5));
   if(rent)require5(player(rent.from)&&player(rent.to)&&cell(rent.pos)&&BOARD[rent.pos].price&&integer5(rent.amount));
  }
@@ -4340,7 +4365,7 @@ function verifyBackup(input){
    if(k==='games')verifyGame(v,id);
    if(k==='profiles')require5(typeof v.name==='string'&&icons5.includes(v.icon)&&PALETTE.includes(v.color)&&SHAPES.includes(v.shape));
    if(k==='awards')require5(Array.isArray(v)&&v.every(x=>typeof x==='string'));
-   if(k==='history'){checkRules(v.rules);require5(typeof v.title==='string'&&Number.isFinite(v.time)&&Array.isArray(v.players)&&v.players.length>=2&&v.players.every(p=>typeof p.name==='string'&&integer5(p.stats.rolls)&&Number.isFinite(p.wealth)&&(!p.profile||validId(p.profile))))}
+   if(k==='history'){if(v.daily!=null)require5(DailyTable.valid(v.daily)&&integer5(v.turns)&&v.turns>0);checkRules(v.rules);require5(typeof v.title==='string'&&Number.isFinite(v.time)&&Array.isArray(v.players)&&v.players.length>=2&&v.players.every(p=>typeof p.name==='string'&&integer5(p.stats.rolls)&&Number.isFinite(p.wealth)&&(!p.profile||validId(p.profile))))}
    if(k==='presets'){require5(typeof v.name==='string');checkRules(v.rules)}
    if(k==='settings')require5(THEMES.some(t=>t.id===v.theme)&&Number.isFinite(v.speed)&&v.speed>=.5&&v.speed<=10&&Number.isFinite(v.boardSize)&&v.boardSize>=.6&&v.boardSize<=2&&typeof v.sound==='boolean');
   }
@@ -4557,7 +4582,11 @@ const boardEvents=createBoardEvents({
   token:p=>tokenSVG(p,false), icon:TableUI.icon, esc, fmt, speed:()=>SPEED_MULT,
   sound:(name,short)=>TableAudio.play(name,short,SPEED_MULT<=1,true)
 })
+function refreshDaily(){DailyTable.refresh(db,fmt)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDaily()});
+setInterval(()=>{if(!el('localPath').hidden)refreshDaily()},60000);
 const Journey=createJourney({
+  daily:refreshDaily,
   name:()=>netName, identify:name=>netName=name, invitation:inviteFromHash,
   login:loginNet, lobby:lobbyNet, connect:connectRoom, error:netError, popup, dismiss,
   me:()=>requestGame('me'), logout:async()=>{await requestGame('logout');netName=''},
