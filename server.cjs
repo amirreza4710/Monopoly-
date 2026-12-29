@@ -54,6 +54,8 @@ function pilotResponse(b,ip){
  }catch(e){pilotDb.exec('ROLLBACK');throw e}
  return {ok:true}
 }
+const botToken=process.env.TELEGRAM_BOT_TOKEN?.trim()
+const telegram=bot&&botToken?require('./telegram.cjs').createBot({db,token:botToken,origin,bot,pilotActive}):null
 let inFlight=0
 async function auth(b,res,previous){
  const name=typeof b.name==='string'?b.name.normalize('NFKC').trim().toLowerCase():''
@@ -67,13 +69,16 @@ async function auth(b,res,previous){
  try{key=await scrypt(b.password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024})}finally{inFlight--}
  if(b.op==='register'){
   need(run('INSERT OR IGNORE INTO accounts(name,salt,pass) VALUES(?,?,?)',name,salt,key).changes,409,'این نام قبلاً ثبت شده است.')
-  u=get('SELECT id FROM accounts WHERE name=?',name)
+  u=get('SELECT id,name FROM accounts WHERE name=?',name)
  }else need(u&&crypto.timingSafeEqual(u.pass,key),401,'نام کاربری یا رمز درست نیست.')
+ return session(res,previous,u)
+}
+function session(res,previous,u){
  const sid=crypto.randomBytes(32).toString('hex')
  run('DELETE FROM sessions WHERE key=?',previous)
  run('INSERT INTO sessions VALUES(?,?,?)',hash(sid),u.id,Date.now()+ttl*1000)
  res.setHeader('Set-Cookie',cookie+'='+sid+'; Max-Age='+ttl+'; Path=/; HttpOnly; SameSite=Lax'+(local&&!previewHost?'':'; Secure'))
- return {name}
+ return {name:u.name}
 }
 const members=code=>all('SELECT name,seat,uid FROM seats JOIN accounts ON accounts.id=uid WHERE code=? ORDER BY seat',code)
 function view(code,uid,known){
@@ -98,6 +103,12 @@ async function api(req,res,b){
  const prev=hash((req.headers.cookie||'').split('; ').find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1)||'')
  if(op==='register'||op==='login'){limit('auth:'+ip,24);return auth(b,res,prev)}
  const user=get('SELECT accounts.id,name FROM sessions JOIN accounts ON sessions.uid=accounts.id WHERE key=? AND expiry>?',prev,Date.now())
+ if(op==='telegram'){
+  limit('auth:'+ip,24)
+  need(telegram,503,'ورود تلگرام فعال نیست.')
+  need(!user,409,'ابتدا از حساب فعلی خارج شوید.')
+  return transaction(()=>session(res,prev,telegram.login(b.initData)))
+ }
  if(op==='me')return {name:user?.name}
  need(user,401,'دوباره وارد حساب شوید.')
  const id=user.id;limit('uid:'+id,200)
@@ -155,6 +166,10 @@ async function api(req,res,b){
  if(save.state.over)report.ended=Date.now()
  save.report=report
  need(run('UPDATE rooms SET save=?,version=version+1,updated=? WHERE code=? AND version=?',JSON.stringify(save),Date.now(),code,r.version).changes,409,'وضعیت بازی تغییر کرده است.')
+ if(telegram&&!save.state.over&&previous?.state.current!==save.state.current){
+  const next=list[save.state.current]
+  if(next&&next.uid!==id)telegram.turn(next.uid,code).catch(()=>console.warn('Turn notice unavailable'))
+ }
  return view(code,id)
 }
 const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','favicon.ico':'image/x-icon','icon.png':'image/png','mark.svg':'image/svg+xml','online.js':'text/javascript;charset=utf-8','online.css':'text/css;charset=utf-8'}))
@@ -171,6 +186,14 @@ http.createServer(async(req,res)=>{
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
  try{
   const url=req.url.split('?')[0]
+  if(url==='/telegram/webhook'){
+   need(req.method==='POST'&&telegram?.authorized(req.headers['x-telegram-bot-api-secret-token']),403)
+   let raw='';req.setEncoding('utf8')
+   for await(const chunk of req){raw+=chunk;need(raw.length<=65536,413)}
+   let update;try{update=JSON.parse(raw)}catch{need(false)}
+   await telegram.receive(update)
+   return send(res,{ok:true})
+  }
   if(url==='/api'){
    need(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json',403)
    let raw='';req.setEncoding('utf8')
@@ -183,7 +206,7 @@ http.createServer(async(req,res)=>{
   need(assets.has(file)&&['GET','HEAD'].includes(req.method),404)
   let data=fs.readFileSync(path.join(__dirname,'public',file))
   if(file==='index.html'&&(bot||pilotActive())){
-   const flags=(bot?' data-telegram-bot="'+bot+'"':'')+(pilotActive()?' data-pilot':'')
+   const flags=(bot?' data-telegram-bot="'+bot+'"':'')+(pilotActive()?' data-pilot':'')+(telegram&&url==='/telegram'?' data-telegram-login':'')
    data=Buffer.from(data.toString().replace('<html ','<html'+flags+' '))
   }
   res.writeHead(200,{'Content-Type':assets.get(file),'Content-Length':data.length,'Cache-Control':'no-cache'})

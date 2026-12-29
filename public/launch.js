@@ -2,6 +2,9 @@
 const MiniApp = (() => {
   const active = location.pathname === '/telegram'
   const bot = document.documentElement.dataset.telegramBot
+  const go = active && new URLSearchParams(location.search).get('go')
+  let signed = active && document.documentElement.hasAttribute('data-telegram-login')
+    ? new URLSearchParams(location.hash.slice(1)).get('tgWebAppData') : null
   const start = new URLSearchParams(location.search).get('tgWebAppStartParam')
     || new URLSearchParams(location.hash.slice(1)).get('tgWebAppStartParam') || ''
   function post(event, data = {}) {
@@ -16,7 +19,7 @@ const MiniApp = (() => {
   if (active) {
     const match = /^room_([a-f0-9]{10})$/i.exec(start) || /^#invite=([a-f0-9]{10})$/i.exec(location.hash)
     // Do not retain Telegram launch data in a shared invitation or browser history.
-    history.replaceState(null, '', '/telegram' + (start==='pilot'?'?pilot=1':'') + (match ? '#invite=' + match[1].toUpperCase() : ''))
+    history.replaceState(null, '', '/telegram' + (start==='pilot'||go==='pilot'||new URLSearchParams(location.search).get('pilot')==='1'?'?pilot=1':'') + (match ? '#invite=' + match[1].toUpperCase() : ''))
     post('web_app_ready')
     post('web_app_expand')
   }
@@ -30,7 +33,29 @@ const MiniApp = (() => {
   function share(url, text) {
     return post('web_app_open_tg_link', {path_full:'/share/url?' + new URLSearchParams({url,text})})
   }
-  return {link,parse,share,pilot:active && start==='pilot'}
+  async function login(button){
+    if(!signed||button.disabled)return
+    button.disabled=true
+    try{
+      const data=await requestGame('telegram',{initData:signed})
+      signed=null
+      netName=data.name
+      await Journey.authenticated()
+    }catch(e){netError(e)}finally{button.disabled=false}
+  }
+  function launch(){
+    if(!active||inviteFromHash())return
+    if(go==='solo'||go==='daily'){
+      Journey.local('solo')
+      if(go==='daily')document.getElementById('dailyTable').focus()
+    }else if(go==='profile'){
+      Journey.home()
+      profilePage()
+    }else if(go==='online'){
+      connectRoom()
+    }else if(go==='pilot'&&document.documentElement.hasAttribute('data-pilot'))Pilot.open()
+  }
+  return {link,parse,share,login,launch,canLogin:()=>!!signed,pilot:active && start==='pilot'}
 })()
 
 const Pilot = (() => {

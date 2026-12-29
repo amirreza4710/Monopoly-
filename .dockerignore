@@ -4,3 +4,5 @@
 !game.cjs
 !public/
 !public/**
+
+!telegram.cjs

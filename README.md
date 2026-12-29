@@ -102,6 +102,7 @@ LOCAL_TEST=1 DATA_DIR="$PWD/data" PORT=8080 node server.cjs
 | `public/index.html` | بازی محلی، ربات‌ها، ذخیره‌سازی مرورگر و نمایش سه‌بعدی |
 | `public/online.js` و `public/online.css` | حساب بازیکن، فرم دعوت، اتاق و همگام‌سازی بازی |
 | `server.cjs` | ارائهٔ فایل‌ها، پردازش درخواست‌های `POST /api` و ذخیرهٔ حساب‌ها و وضعیت اتاق‌ها در SQLite |
+| `telegram.cjs` | ورود اختیاری تلگرام، پیام خوش‌آمد، دکمه‌ها و اعلان نوبت |
 | `game.cjs` | اجرای قوانین بازی آنلاین در سرور |
 | `Dockerfile` | اجرای برنامه با Node.js 22 روی پورت ۸۰۸۰ |
 
@@ -113,12 +114,13 @@ LOCAL_TEST=1 DATA_DIR="$PWD/data" PORT=8080 node server.cjs
 
 ```bash
 python3 -m pip install playwright
+node tests/bot.cjs
 for suite in tests/*.py; do
   python3 "$suite" || exit 1
 done
 ```
 
-[راهنمای فنی](docs/DEVELOPMENT.md) پوشش ۱۲ آزمون، روش بازاجرای ۸۱ سناریوی موتور آنلاین در نسخهٔ ۰٫۷ و چک‌لیست موبایل را توضیح می‌دهد.
+[راهنمای فنی](docs/DEVELOPMENT.md) پوشش آزمون‌ها، روش بازاجرای ۸۱ سناریوی موتور آنلاین در نسخهٔ ۰٫۷ و چک‌لیست موبایل را توضیح می‌دهد.
 
 ## انتشار در گردو کلاد
 
@@ -130,7 +132,7 @@ done
 gerdoo service volume monopoly list
 gerdoo service builds monopoly
 release_dir=$(mktemp -d)
-cp -r Dockerfile .dockerignore server.cjs game.cjs public "$release_dir/"
+cp -r Dockerfile .dockerignore server.cjs game.cjs telegram.cjs public "$release_dir/"
 gerdoo deploy "$release_dir" --service monopoly
 gerdoo service status monopoly
 ```

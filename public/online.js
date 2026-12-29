@@ -22,7 +22,7 @@ function screenNet(title,html,auth=false){
 }
 function loginNet(signup=false){
  netName=''
- screenNet(signup?'ثبت‌نام':'ورود به بازی',`<form onsubmit="enterNet(event,'${signup?'register':'login'}')">
+ screenNet(signup?'ثبت‌نام':'ورود به بازی',`${!signup&&MiniApp.canLogin()?'<button class="primary5" id="tgLogin" onclick="MiniApp.login(this)">ورود با تلگرام</button><small>حساب مستقلی با نام مستعار ساخته می‌شود. شناسهٔ عددی تلگرام برای ورود ذخیره می‌شود. برای حساب قبلی از فرم زیر استفاده کن.</small>':''}<form onsubmit="enterNet(event,'${signup?'register':'login'}')">
  <label>نام کاربری<input name="name" required dir="auto" minlength="3" maxlength="20" autocomplete="username" placeholder="نام فارسی یا لاتین، عدد یا زیرخط"></label>
  <label>رمز عبور<input type="password" name="password" required minlength="10" maxlength="128" autocomplete="${signup?'new':'current'}-password" placeholder="حداقل ۱۰ نویسه"></label>
  ${signup?'<label>تکرار رمز عبور<input type="password" name="repeat" required autocomplete="new-password"></label><small>نام کاربری برای هم‌بازی‌ها نمایش داده می‌شود. بازیابی رمز فعلاً در دسترس نیست.</small>':''}
