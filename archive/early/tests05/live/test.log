@@ -1,0 +1,12 @@
+Failed to load resource: the server responded with a status of 404 ()
+[
+  'امیر، پریسا، کاوه',
+  { type: 'buy', pos: 3 },
+  { type: 'buy', pos: 3 },
+  {
+    'test-profile': { icon: '🌙', shape: 'car', color: '#e74c3c', name: 'امیر' }
+  }
+]
+auction 0
+restore [ 450, 1 ]
+state [ 'rolled', 0, [ 1050, 1500, 1500 ], 0 ]

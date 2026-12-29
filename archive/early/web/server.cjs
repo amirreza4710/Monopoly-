@@ -1,0 +1,134 @@
+'use strict'
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
+const {DatabaseSync}=require('node:sqlite'),crypto=require('node:crypto'),game=require('./game.cjs')
+const scrypt=require('node:util').promisify(crypto.scrypt)
+const dir=process.env.DATA_DIR||'/data',port=Number(process.env.PORT||8080)
+const local=process.env.LOCAL_TEST==='1',origin=local?'http://127.0.0.1:'+port:'https://monopoly.gerdoo.app'
+if(!local&&!fs.readFileSync('/proc/self/mountinfo','utf8').split('\n').some(row=>row.split(' ')[4]===dir))throw Error('Persistent disk is not mounted')
+fs.mkdirSync(dir,{recursive:true})
+const db=new DatabaseSync(path.join(dir,'game.sqlite'))
+db.exec(`PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL,salt TEXT NOT NULL, pass BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY, uid INTEGER REFERENCES accounts(id), expiry INTEGER);
+CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,host INTEGER REFERENCES accounts(id),cap INTEGER, rounds INTEGER,version INTEGER DEFAULT 1,save TEXT,updated INTEGER);
+CREATE TABLE IF NOT EXISTS seats(code TEXT REFERENCES rooms(code) ON DELETE CASCADE,uid INTEGER REFERENCES accounts(id),seat INTEGER,PRIMARY KEY(code,uid),UNIQUE(code,seat));
+CREATE INDEX IF NOT EXISTS by_player ON seats(uid);`)
+const get=(q,...p)=>db.prepare(q).get(...p),all=(q,...p)=>db.prepare(q).all(...p),run=(q,...p)=>db.prepare(q).run(...p)
+const hash=s=>crypto.createHash('sha256').update(s).digest('hex')
+const need=(ok,status=400,msg='درخواست معتبر نیست')=>{if(!ok)throw Object.assign(new Error(msg),{status})}
+const cookie=local?'testsid':'__Host-monopoly',ttl=7*86400
+function send(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json;charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data))}
+const limits=new Map()
+function limit(key,n){
+ const now=Date.now();let v=limits.get(key)
+ if(!v||v.end<now)limits.set(key,v={end:now+60000,count:0})
+ need(++v.count<=n,429,'درخواست زیاد است. یک دقیقه بعد دوباره تلاش کنید.')
+}
+setInterval(()=>{for(const [k,v] of limits)if(Date.now()>v.end)limits.delete(k);run('DELETE FROM sessions WHERE expiry<?',Date.now())},60000).unref()
+let inFlight=0
+async function auth(b,res,previous){
+ const name=typeof b.name==='string'?b.name.normalize('NFKC').trim().toLowerCase():''
+ need(/^[\p{L}\p{N}_]{3,20}$/u.test(name),400,'نام کاربری باید ۳ تا ۲۰ حرف، عدد یا زیرخط باشد.')
+ need(typeof b.password==='string'&&b.password.length>=10&&b.password.length<=128,400,'رمز باید ۱۰ تا ۱۲۸ نویسه باشد.')
+ limit('user:'+name,10);need(inFlight<2,429,'کمی بعد دوباره تلاش کنید.')
+ let u=get('SELECT * FROM accounts WHERE name=?',name)
+ const salt=u?.salt||crypto.randomBytes(16).toString('hex')
+ let key
+ inFlight++
+ try{key=await scrypt(b.password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024})}finally{inFlight--}
+ if(b.op==='register'){
+  need(run('INSERT OR IGNORE INTO accounts(name,salt,pass) VALUES(?,?,?)',name,salt,key).changes,409,'این نام قبلاً ثبت شده است.')
+  u=get('SELECT id FROM accounts WHERE name=?',name)
+ }else need(u&&crypto.timingSafeEqual(u.pass,key),401,'نام کاربری یا رمز درست نیست.')
+ const sid=crypto.randomBytes(32).toString('hex')
+ run('DELETE FROM sessions WHERE key=?',previous)
+ run('INSERT INTO sessions VALUES(?,?,?)',hash(sid),u.id,Date.now()+ttl*1000)
+ res.setHeader('Set-Cookie',cookie+'='+sid+'; Max-Age='+ttl+'; Path=/; HttpOnly; SameSite=Lax'+(local?'':'; Secure'))
+ return {name}
+}
+const members=code=>all('SELECT name,seat,uid FROM seats JOIN accounts ON accounts.id=uid WHERE code=? ORDER BY seat',code)
+function view(code,uid,known){
+ const r=get('SELECT * FROM rooms WHERE code=?',code),list=members(code)
+ const seat=list.findIndex(p=>p.uid===uid)
+ need(r&&seat>=0,404,'اتاق پیدا نشد.')
+ if(known===r.version)return {same:true}
+ const save=JSON.parse(r.save)
+ if(save){
+  delete save.random;delete save.state.decks;delete save.state.seed
+  for(const p of save.state.players)delete p.diceBag
+ }
+ return {code,cap:r.cap,rounds:r.rounds,version:r.version,host:r.host===uid,seat,names:list.map(p=>p.name),save}
+}
+function transaction(fn){
+ db.exec('BEGIN IMMEDIATE')
+ try{const result=fn();db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}
+}
+async function api(req,res,b){
+ const op=b.op,code=b.code,ip=req.socket.remoteAddress
+ const prev=hash((req.headers.cookie||'').split('; ').find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1)||'')
+ if(op==='register'||op==='login'){limit('auth:'+ip,24);return auth(b,res,prev)}
+ const user=get('SELECT accounts.id,name FROM sessions JOIN accounts ON sessions.uid=accounts.id WHERE key=? AND expiry>?',prev,Date.now())
+ if(op==='me')return {name:user?.name}
+ need(user,401,'دوباره وارد حساب شوید.')
+ const id=user.id;limit('uid:'+id,200)
+ if(op==='logout'){
+  run('DELETE FROM sessions WHERE key=?',prev)
+  res.setHeader('Set-Cookie',cookie+'=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax'+(local?'':'; Secure'))
+  return {}
+ }
+ if(op==='list')return {rooms:all('SELECT rooms.code,rounds,save IS NOT NULL AS started,json_extract(save,\'$.state.over\') AS done FROM rooms JOIN seats USING(code) WHERE uid=? ORDER BY updated DESC LIMIT 50',id)}
+ if(op==='create'){
+  limit('create:'+id,6)
+  need(Number.isInteger(b.cap)&&b.cap>=2&&b.cap<=8&&Number.isInteger(b.rounds)&&b.rounds>=0&&b.rounds<=100)
+  const c=crypto.randomBytes(5).toString('hex').toUpperCase()
+  return transaction(()=>{
+   run('INSERT INTO rooms(code,host,cap,rounds,updated) VALUES(?,?,?,?,?)',c,id,b.cap,b.rounds,Date.now())
+   run('INSERT INTO seats VALUES(?,?,0)',c,id);return view(c,id)
+  })
+ }
+ need(typeof code==='string'&&/^[A-F0-9]{10}$/.test(code))
+ if(op==='join')return transaction(()=>{
+  limit('join:'+id,18)
+  const r=get('SELECT * FROM rooms WHERE code=?',code),list=members(code)
+  if(!list.some(p=>p.uid===id)){
+   need(r&&!r.save&&list.length<r.cap,409,'اتاق پیدا نشد، پر شده یا بازی شروع شده است.')
+   run('INSERT INTO seats VALUES(?,?,?)',code,id,list.length)
+   run('UPDATE rooms SET version=version+1,updated=? WHERE code=?',Date.now(),code)
+  }
+  return view(code,id)
+ })
+ if(op==='poll')return view(code,id,b.version)
+ const r=get('SELECT * FROM rooms WHERE code=?',code),list=members(code),seat=list.findIndex(p=>p.uid===id)
+ need(r&&seat>=0,403);need(r.version===b.version,409,'وضعیت بازی تغییر کرده است.')
+ if(!r.save)need(op==='start'&&r.host===id&&list.length>=2,409,'برای شروع حداقل دو بازیکن لازم است.')
+ const save=await game(list.map(p=>p.name),r.rounds,JSON.parse(r.save),seat,b)
+ need(run('UPDATE rooms SET save=?,version=version+1,updated=? WHERE code=? AND version=?',JSON.stringify(save),Date.now(),code,r.version).changes,409,'وضعیت بازی تغییر کرده است.')
+ return view(code,id)
+}
+const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','favicon.ico':'image/x-icon','icon.png':'image/png','mark.svg':'image/svg+xml','online.js':'text/javascript;charset=utf-8','online.css':'text/css;charset=utf-8'}))
+http.createServer(async(req,res)=>{
+ res.setHeader('X-Content-Type-Options','nosniff')
+ res.setHeader('X-Frame-Options','DENY')
+ res.setHeader('Referrer-Policy','no-referrer')
+ res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+ try{
+  const url=req.url.split('?')[0]
+  if(url==='/api'){
+   need(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json',403)
+   let raw='';req.setEncoding('utf8')
+   for await(const buf of req){raw+=buf;need(raw.length<=4096,413)}
+   let b;try{b=JSON.parse(raw)}catch{need(false)}
+   need(b&&typeof b.op==='string')
+   return send(res,await api(req,res,b))
+  }
+  const file=url==='/'?'index.html':url.slice(1)
+  need(assets.has(file)&&['GET','HEAD'].includes(req.method),404)
+  const data=fs.readFileSync(path.join(__dirname,'public',file))
+  res.writeHead(200,{'Content-Type':assets.get(file),'Content-Length':data.length,'Cache-Control':'no-cache'})
+  res.end(data)
+ }catch(e){
+  if(e instanceof RangeError)return send(res,{error:'حرکت مجاز نیست.'},400)
+  if(!e.status)console.error(e.name,e.code,e.stack?.split('\n')[1])
+  send(res,{error:e.status?e.message:'ذخیره انجام نشد. دوباره امتحان کنید.'},e.status||500)
+ }
+}).listen(port,local?'127.0.0.1':'0.0.0.0',()=>console.log('ready',port))

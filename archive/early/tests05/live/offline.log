@@ -1,0 +1,11 @@
+PASS local audio + font
+PASS seven bots
+PASS chance move
+PASS auction focus
+PASS shared 3D auction
+1250 0 🎲 بازی شروع شد!,آرش تاس ۳ و ۴ (جمع ۷) ریخت,آرش به شانس رسید,آرش کارت شانس کشید: «به بازار تجریش بروید»,آرش از شر
+page.waitForFunction: Timeout 60000ms exceeded.
+    at tests05\live\offline.cjs:30:9 {
+  log: [],
+  name: 'TimeoutError'
+}
