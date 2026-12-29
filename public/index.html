@@ -989,6 +989,7 @@ function shouldShowGate(idx){
   return !!(G.hotseat && p && !p.isBot && !p.bankrupt && !G.over && humansAliveCount() >= 2);
 }
 function showHotseatGate(idx){
+  window.tableVoice?.cancel();
   const p = G.players[idx];
   if (!p){ render(); return; }
   G.paused = true;
@@ -1807,6 +1808,7 @@ function startAuction(pos) {
 }
 
 function advanceAuctionTurn(fromIdx) {
+  window.tableVoice?.cancel();
   const A = G.auction;
   if (!A) return;
   clearTimeout(auctionBotTimer);
@@ -2126,6 +2128,7 @@ function payToLeaveJail(){
 }
 
 function endTurn(){
+  window.tableVoice?.cancel();
   if(G.over||G.animating||G.auction||G.pending||G.pendingOffer)return;
   resetFocus();tick();
   G.doubles = 0;
@@ -2165,6 +2168,7 @@ function playDaily(){
  initGame(DailyTable.lineup(PALETTE,SHAPES),key);
 }
 function initGame(playerDefs,daily=null){
+  window.tableVoice?.cancel();
   Story.clear();matchReport={bids:{}};
   reactions.reset();
   boardEvents.reset();
@@ -4132,6 +4136,7 @@ function pause5(){
 }
 function unpause5(){el('break5').close();lastTick=performance.now();if(running)scheduleBot()}
 function stopActivity(){
+  window.tableVoice?.cancel();
  animGen++;botGen++;clearTimeout(botTimer);clearTimeout(auctionBotTimer);tradeState=null;
 }
 document.addEventListener('visibilitychange',()=>{lastTick=performance.now();if(document.hidden)saveGame();else if(running)scheduleBot()});

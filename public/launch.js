@@ -104,3 +104,46 @@ const Pilot = (() => {
   }
   return {open,markup:()=>active?`<button class="hbtn sec" onclick="Pilot.open()">${label}</button>`:''}
 })()
+
+// No external assets, permission prompt or readiness request before opt-in.
+if (document.documentElement.dataset.asr && window.isSecureContext &&
+    navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.AudioContext) {
+  const row = document.createElement('div')
+  row.style.width = '100%'
+  row.innerHTML = `<label class="switch"><input type="checkbox" id="voiceCheck" aria-describedby="voiceHint">
+    <span class="switch-track"><span class="switch-thumb"></span></span>فرمان صوتی</label>
+    <small id="voiceHint" role="status">ندای میز · فقط هنگام نگه‌داشتن میکروفون، صدایت برای تشخیص فرمان به سرویس ارسال می‌شود.</small>`
+  document.querySelector('.feedback-switches').append(row)
+  const control = row.querySelector('input')
+  const hint = row.querySelector('small')
+  const note = hint.textContent
+  let pending
+  function disable(message = note) {
+    pending?.abort()
+    pending = null
+    window.tableVoice?.stop()
+    control.checked = false
+    hint.textContent = message
+  }
+  window.addEventListener('offline', () => disable())
+  control.onchange = async () => {
+    if (!control.checked || !navigator.onLine) return disable()
+    const request = pending = new AbortController()
+    hint.textContent = 'در حال بررسی دسترسی به ندای میز…'
+    const timer = setTimeout(() => request.abort(), 4000)
+    try {
+      const res = await fetch(document.documentElement.dataset.asr + '/ready',
+        {signal:request.signal, credentials:'omit', cache:'no-store', redirect:'error'})
+      if (!res.ok || (await res.text()).trim() !== 'ready') throw Error()
+      if (!window.tableVoice) await import('/voice/controller.js')
+      if (pending !== request || request.signal.aborted) throw Error()
+      hint.textContent = note
+      window.tableVoice.start(disable)
+    } catch {
+      if (pending === request) disable('ندای میز در دسترس نیست. بازی با دکمه‌ها ادامه دارد.')
+    } finally {
+      clearTimeout(timer)
+      if (pending === request) pending = null
+    }
+  }
+}
