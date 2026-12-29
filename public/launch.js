@@ -1,0 +1,81 @@
+// Telegram mobile bridge. Launch parameters are navigation hints, never credentials.
+const MiniApp = (() => {
+  const active = location.pathname === '/telegram'
+  const bot = document.documentElement.dataset.telegramBot
+  const start = new URLSearchParams(location.search).get('tgWebAppStartParam')
+    || new URLSearchParams(location.hash.slice(1)).get('tgWebAppStartParam') || ''
+  function post(event, data = {}) {
+    if (!active) return false
+    try {
+      const proxy = window.TelegramWebviewProxy
+      if (typeof proxy?.postEvent !== 'function') return false
+      proxy.postEvent(event, JSON.stringify(data))
+      return true
+    } catch { return false }
+  }
+  if (active) {
+    const match = /^room_([a-f0-9]{10})$/i.exec(start) || /^#invite=([a-f0-9]{10})$/i.exec(location.hash)
+    // Do not retain Telegram launch data in a shared invitation or browser history.
+    history.replaceState(null, '', '/telegram' + (start==='pilot'?'?pilot=1':'') + (match ? '#invite=' + match[1].toUpperCase() : ''))
+    post('web_app_ready')
+    post('web_app_expand')
+  }
+  function link(code) {
+    return active && bot ? 'https://t.me/' + bot + '?startapp=room_' + code : ''
+  }
+  function parse(url) {
+    if (!bot || url.origin !== 'https://t.me' || url.pathname.toLowerCase() !== '/'+bot.toLowerCase()) return ''
+    return /^room_([a-f0-9]{10})$/i.exec(url.searchParams.get('startapp') || '')?.[1].toUpperCase() || ''
+  }
+  function share(url, text) {
+    return post('web_app_open_tg_link', {path_full:'/share/url?' + new URLSearchParams({url,text})})
+  }
+  return {link,parse,share,pilot:active && start==='pilot'}
+})()
+
+const Pilot = (() => {
+  const active = document.documentElement.hasAttribute('data-pilot') &&
+    (new URLSearchParams(location.search).get('pilot')==='1' || MiniApp.pilot)
+  const questions = [
+    ['mode','کدوم حالت رو امتحان کردی؟',{solo:'تنهایی',group:'دورهمی',online:'آنلاین',daily:'میز امروز',none:'به بازی نرسیدم'}],
+    ['stage','تا کجا پیش رفتی؟',{entry:'ورود',setup:'انتخاب بازی یا اتاق',playing:'وسط بازی',finished:'پایان مسابقه'}],
+    ['issue','بیشتر کجا به مشکل خوردی؟',{none:'مشکلی نداشتم',login:'ورود یا ثبت‌نام',invite:'دعوت دوستان',rules:'قوانین بازی',screen:'خوانایی یا دکمه‌ها',speed:'سرعت بازی',network:'اتصال',save:'ذخیره یا ادامه',other:'مورد دیگر'}],
+    ['again','باز هم بازی می‌کنی؟',{yes:'حتماً',maybe:'شاید',no:'بعید می‌دونم'}]
+  ]
+  let sent=false, busy=false
+  const label='بازخورد بازی آزمایشی'
+  function open(){
+    if(!active)return
+    if(sent)return popup('ممنون که بازی کردی','پاسخت ثبت شد.')
+    if(busy)return
+    popup(label,`<form id="pilotForm" class="net">
+      <p>پاسخ دادن اختیاریه. فقط تعداد انتخاب‌ها رو می‌شماریم. نام، کد اتاق و شناسهٔ بازیکن همراه پاسخ ثبت نمی‌شن.</p>
+      ${questions.map(([key,title,choices])=>`<label>${title}<select required name="${key}"><option value="">انتخاب کن</option>
+      ${Object.entries(choices).map(([id,text])=>`<option value="${id}">${text}</option>`).join('')}</select></label>`).join('')}
+      <button class="primary5">ارسال بازخورد</button><p role="status"></p></form>`)
+    const form=document.getElementById('pilotForm')
+    form.onsubmit=async event=>{
+      event.preventDefault()
+      if(busy||sent)return
+      const button=form.querySelector('button')
+      busy=button.disabled=true
+      try {
+        const r=await fetch('/api',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({op:'pilot',...Object.fromEntries(new FormData(form))}),signal:AbortSignal.timeout(10000)})
+        if(!r.ok)throw Error()
+        sent=true
+        if(form.isConnected)open()
+      } catch {
+        if(form.isConnected)form.querySelector('[role=status]').textContent='ارسال تأیید نشد. اتصال و مهلت آزمایش رو بررسی کن.'
+      } finally {busy=button.disabled=false}
+    }
+  }
+  if(active)for(const id of ['entry','modes']){
+    const button=document.createElement('button')
+    button.className='path-text pilot-feedback'
+    button.textContent=label
+    button.onclick=open
+    document.getElementById(id).append(button)
+  }
+  return {open,markup:()=>active?`<button class="hbtn sec" onclick="Pilot.open()">${label}</button>`:''}
+})()

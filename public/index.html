@@ -4101,6 +4101,7 @@ function mountStory(){
 function podium(full=false){
  return `<div class="hub results"><div class="hub-logo">${TableUI.icon('cup')} ${esc(champions())}</div><b>${esc(G.finish)} · ثروت خالص (هزار تومان)</b>
  ${Story.markup()}
+ ${Pilot.markup()}
  ${netGame()?'<button class="hbtn go" onclick="replayRoom()">اتاق تازه با همان تنظیمات</button>':'<button class="hbtn go" onclick="replayMatch()">شروع مجدد فوری با همان تنظیمات</button>'}
  ${G.players.filter(p=>!p.bankrupt).sort(compareScore).map(p=>`<div class="pchip" style="--pc:${p.color}">${esc(p.name)} · ${fmt(score(p)[0])}</div>`).join('')}
  ${full?`<section class="record">${TableUI.highlights(G.players,fmt,esc)}
@@ -4568,7 +4569,7 @@ try {
   renderThemeGrid();
 } catch(e){console.error(e)}
 
-</script><script src="/online.js"></script><script src="/js/journey.js"></script>
+</script><script src="/online.js"></script><script src="/js/journey.js"></script><script src="/launch.js"></script>
 <script>
 const reactions=Rivals.reactions({
  tiles:()=>BOARD,

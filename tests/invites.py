@@ -11,7 +11,7 @@ with sync_playwright() as pw:
    d=route.request.post_data_json
    calls.append(d)
    route.fulfill(json={'me':{'name':'آزمایش'},'list':{'rooms':[]},'join':{'code':d.get('code'),'names':['آزمایش'],'seat':0,'host':True,'cap':4,'version':1},'poll':{'same':True}}[d['op']])
-  elif path in ('','online.js','online.css') or path.startswith(('js/','styles/','assets/')):
+  elif path in ('','online.js','launch.js','online.css') or path.startswith(('js/','styles/','assets/')):
    route.fulfill(path='public/' + (path or 'index.html'))
   else:route.abort()
  page.route('**/*',handle)

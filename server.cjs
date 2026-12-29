@@ -27,6 +27,33 @@ function limit(key,n){
  need(++v.count<=n,429,'درخواست زیاد است. یک دقیقه بعد دوباره تلاش کنید.')
 }
 setInterval(()=>{for(const [k,v] of limits)if(Date.now()>v.end)limits.delete(k);run('DELETE FROM sessions WHERE expiry<?',Date.now())},60000).unref()
+// Separate pilot opt-in and aggregate counters. No per-player response rows.
+const pilotUntil=Date.parse(process.env.PILOT_UNTIL||'')
+const pilotActive=()=>Date.now()<pilotUntil
+const bot=process.env.TELEGRAM_BOT_NAME||''
+if(bot&&!/^[a-z][a-z0-9_]{1,28}bot$/i.test(bot))throw Error('Invalid TELEGRAM_BOT_NAME')
+const pilotFields={
+ mode:['solo','group','online','daily','none'],
+ stage:['entry','setup','playing','finished'],
+ issue:['none','login','invite','rules','screen','speed','network','save','other'],
+ again:['yes','maybe','no']
+}
+// A separate file per campaign keeps the game database and old surveys intact.
+const pilotDb=pilotActive()?new DatabaseSync(path.join(dir,'pilot-'+pilotUntil+'.sqlite')):null
+if(pilotDb)pilotDb.exec('CREATE TABLE IF NOT EXISTS pilot_counts(field TEXT,choice TEXT,total INTEGER NOT NULL,PRIMARY KEY(field,choice))')
+function pilotResponse(b,ip){
+ need(pilotDb&&pilotActive(),404)
+ limit('pilot:'+ip,30)
+ const fields=Object.entries(pilotFields)
+ need(Object.keys(b).length===fields.length+1&&fields.every(([field,list])=>list.includes(b[field])))
+ const statement=pilotDb.prepare('INSERT INTO pilot_counts VALUES(?,?,1) ON CONFLICT(field,choice) DO UPDATE SET total=total+1')
+ pilotDb.exec('BEGIN IMMEDIATE')
+ try{
+  for(const [field] of fields)statement.run(field,b[field])
+  pilotDb.exec('COMMIT')
+ }catch(e){pilotDb.exec('ROLLBACK');throw e}
+ return {ok:true}
+}
 let inFlight=0
 async function auth(b,res,previous){
  const name=typeof b.name==='string'?b.name.normalize('NFKC').trim().toLowerCase():''
@@ -67,6 +94,7 @@ function transaction(fn){
 }
 async function api(req,res,b){
  const op=b.op,code=b.code,ip=req.socket.remoteAddress
+ if(op==='pilot')return pilotResponse(b,ip)
  const prev=hash((req.headers.cookie||'').split('; ').find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1)||'')
  if(op==='register'||op==='login'){limit('auth:'+ip,24);return auth(b,res,prev)}
  const user=get('SELECT accounts.id,name FROM sessions JOIN accounts ON sessions.uid=accounts.id WHERE key=? AND expiry>?',prev,Date.now())
@@ -130,6 +158,7 @@ async function api(req,res,b){
  return view(code,id)
 }
 const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','favicon.ico':'image/x-icon','icon.png':'image/png','mark.svg':'image/svg+xml','online.js':'text/javascript;charset=utf-8','online.css':'text/css;charset=utf-8'}))
+assets.set('launch.js','text/javascript;charset=utf-8')
 assets.set('assets/lalezar.woff2','font/woff2')
 assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
 for(const file of ['tokens','components','mobile','journey','events','table'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
@@ -150,9 +179,13 @@ http.createServer(async(req,res)=>{
    need(b&&typeof b.op==='string')
    return send(res,await api(req,res,b))
   }
-  const file=url==='/'?'index.html':url.slice(1)
+  const file=url==='/'||url==='/telegram'?'index.html':url.slice(1)
   need(assets.has(file)&&['GET','HEAD'].includes(req.method),404)
-  const data=fs.readFileSync(path.join(__dirname,'public',file))
+  let data=fs.readFileSync(path.join(__dirname,'public',file))
+  if(file==='index.html'&&(bot||pilotActive())){
+   const flags=(bot?' data-telegram-bot="'+bot+'"':'')+(pilotActive()?' data-pilot':'')
+   data=Buffer.from(data.toString().replace('<html ','<html'+flags+' '))
+  }
   res.writeHead(200,{'Content-Type':assets.get(file),'Content-Length':data.length,'Cache-Control':'no-cache'})
   res.end(data)
  }catch(e){

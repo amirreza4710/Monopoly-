@@ -6,6 +6,8 @@
 
 [راهنمای ایجنت‌ها](AGENTS.md) · [وضعیت و تاریخچه](docs/PROJECT.md) · [معماری و آزمون‌ها](docs/DEVELOPMENT.md) · [نقشهٔ راه تا ۱٫۰٫۰](ROADMAP.md)
 
+[اجرای پایلوت هفت‌روزه](docs/PILOT.md) · [راه‌اندازی آزمایشی تلگرام](docs/TELEGRAM.md)
+
 ## 🎬 تیزر مونوپولی ایرانی
 
 <p align="center">

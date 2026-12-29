@@ -73,17 +73,19 @@ function parseInvite(value){
  try{
   const url=new URL(raw)
   if(url.origin===location.origin&&url.pathname==='/')return inviteFromHash(url.hash)
+  return MiniApp.parse(url)
  }catch{}
  return ''
 }
 async function shareInvite(kind){
  const code=online.code
- const url=location.origin+'/#invite='+encodeURIComponent(code)
+ const url=MiniApp.link(code)||location.origin+'/#invite='+encodeURIComponent(code)
  const text='بیا با هم مونوپولی بازی کنیم!\nکد دعوت اتاق: '+code+'\nلینک بازی:'
  const message=text+'\n'+url
  const status=el('inviteStatus'),field=el('inviteManual')
  status.textContent=''
  field.hidden=true
+ if(kind==='room'&&MiniApp.share(url,text))return
  if(kind==='room'&&navigator.share){
   try{
    await navigator.share({title:'دعوت به مونوپولی ایرانی',text,url})
