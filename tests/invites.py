@@ -1,6 +1,7 @@
+from support import CHROMIUM
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':360,'height':740})
  page.on('pageerror',lambda e:print('JS error',e))
  page.set_default_timeout(12000)

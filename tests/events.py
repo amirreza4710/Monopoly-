@@ -1,6 +1,7 @@
 """Exercise actual tile/card resolution with the panel hidden, using isolated matches."""
 import socket
 from tempfile import TemporaryDirectory
+from support import CHROMIUM
 from playwright.sync_api import sync_playwright, expect
 from rooms import server, ROOT
 
@@ -148,7 +149,7 @@ if __name__=='__main__':
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
     with TemporaryDirectory(dir=ROOT.parent) as db,server(db,port),sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+        browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--enable-unsafe-swiftshader'])
         online_events(browser,f'http://127.0.0.1:{port}',db)
         errors=[]
         for width,height in [(360,740),(390,844),(430,932),(1280,800)]:

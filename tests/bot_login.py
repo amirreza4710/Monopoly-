@@ -3,6 +3,7 @@ import os, time, socket, hashlib, hmac
 from urllib.parse import urlencode
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from support import CHROMIUM
 from playwright.sync_api import sync_playwright
 from rooms import ROOT, server
 
@@ -18,7 +19,7 @@ with socket.socket() as sock:
     port=sock.getsockname()[1]
 url=f'http://127.0.0.1:{port}'
 with TemporaryDirectory(dir=ROOT.parent) as db,patch.dict(os.environ,TELEGRAM_BOT_NAME='DemoTestBot',TELEGRAM_BOT_TOKEN=token),server(db,port),sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    browser=pw.chromium.launch(executable_path=CHROMIUM)
     p=browser.new_page(viewport={'width':360,'height':740})
     p.set_default_timeout(10000)
     raw=signed()

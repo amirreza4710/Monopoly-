@@ -1,6 +1,7 @@
 """Exercise the illustrated UI in Chromium with an isolated match."""
 import socket
 from tempfile import TemporaryDirectory
+from support import CHROMIUM
 from playwright.sync_api import sync_playwright
 from rooms import ROOT, server
 
@@ -71,7 +72,7 @@ if __name__=='__main__':
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
     with TemporaryDirectory(dir=ROOT.parent) as db,server(db,port),sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+        browser=pw.chromium.launch(executable_path=CHROMIUM,args=['--enable-unsafe-swiftshader'])
         errors=[]
         for w,h in [(360,740),(390,844),(430,932),(1280,800)]:
             page=browser.new_page(viewport=dict(width=w,height=h),is_mobile=w<600,has_touch=w<600)

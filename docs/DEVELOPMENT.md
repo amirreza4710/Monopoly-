@@ -41,7 +41,8 @@ Python 3، Playwright و Chromium سیستم در `/usr/bin/chromium` لازم�
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install playwright
-test -x /usr/bin/chromium || exit 1
+export CHROMIUM_PATH=/usr/bin/chromium
+node tests/engine.cjs || exit 1
 node tests/bot.cjs || exit 1
 for suite in tests/*.py; do
   echo "$suite"
@@ -49,7 +50,7 @@ for suite in tests/*.py; do
 done
 ```
 
-پانزده اسکریپت پایتون و یک اسکریپت Node برای آزمون در پوشهٔ `tests` وجود دارد. پوشهٔ محیط مجازی را کامیت نکنید.
+شانزده اسکریپت پایتون و دو اسکریپت Node برای آزمون در پوشهٔ `tests` وجود دارد. پوشهٔ محیط مجازی را کامیت نکنید.
 
 | هنگام تغییر | حداقل آزمون مرتبط در v0.7 |
 | --- | --- |
@@ -69,42 +70,11 @@ npx --yes -p typescript@5.9.3 tsc --noEmit --allowJs --checkJs --skipLibCheck --
 docker build -t monopoly:local .
 ```
 
-## بازاجرای ۸۱ سناریوی موتور آنلاین
+## آزمون‌های موتور
 
-با تاریخچهٔ کامل گیت، بلوک زیر را از ریشه اجرا کنید. خروجی کامل یک حرکت از وضعیت ورودی یکسان با مرجع `a396d00` مقایسه می‌شود. ۳۶ کارت، ۴۰ موقعیت و ۵ حالت ویژهٔ زندان یا جفت پوشش داده می‌شوند. این مقایسه از آزمون‌های مرورگر جداست. اگر دو موتور عیناً یکسان باشند، ارزش اصلی آن ثبت مبنای مقایسه برای تغییرات آینده است. این تست برابری کلاینت محلی با موتور آنلاین را اثبات نمی‌کند.
+با تاریخچهٔ کامل مخزن، فرمان `node tests/engine.cjs` هش فایل مبنا در a396d00 را بررسی و ۸۱ سناریو را مقایسه می‌کند. فرمان `python3 tests/parity.py` پنج مسیر خرید، مالیات، زندان، مزایده و ورشکستگی را با وضعیت ورودی یکسان در مرورگر و Node اجرا می‌کند. وضعیت اقتصادی، نوبت و RNG مقایسه می‌شوند. جلوه‌های تصویری و متن رابط جزو مقایسه نیستند.
 
-```sh
-base=$(mktemp -d)
-git show a396d00:game.cjs > "$base/base.cjs" || exit 1
-BASE="$base/base.cjs" node <<'JS'
-const assert=require('node:assert/strict')
-const baseline=require(process.env.BASE),updated=require('./game.cjs')
-;(async()=>{
- const names=['آرش','پریسا','کاوه'],start=await baseline(names,0,null,0,{})
- let count=0
- async function run(setup,op='doRoll'){
-  const input=structuredClone(start),p=input.state.players[0]
-  p.diceBag=[[1,2]]
-  setup(input.state,p,input)
-  const events=[]
-  const result=await updated(names,0,structuredClone(input),0,{op},e=>events.push(e))
-  assert.deepStrictEqual(result,await baseline(names,0,input,0,{op}))
-  count++
-  return events
- }
- for(const deck of ['chance','cc'])for(const c of start.state.decks[deck]){
-  const events=await run((g,p)=>{p.pos=deck==='cc'?14:4;g.decks[deck]=[c]})
-  assert.equal(events[0].card,c.id)
- }
- for(let pos=0;pos<40;pos++)await run((g,p)=>{p.pos=(pos+37)%40})
- for (let i=0;i<3;i++)await run((g,p)=>{p.jail=true;p.pos=10;p.jailTurns=i})
- await run((g,p)=>{p.jail=true;p.pos=10},'payToLeaveJail')
- await run((g,p)=>{p.pos=20;p.diceBag=[[1,1]];g.doubles=2})
- assert.equal(count,81)
- console.log('PASS full state, logs, board and RNG match previous implementation:',count)
-})()
-JS
-```
+برای استفاده از Chromium متعلق به Playwright، `python3 -m playwright install chromium` را اجرا و `CHROMIUM_PATH` را رشتهٔ خالی تنظیم کنید. گردش کار ci.yml روی push و pull_request فقط آزمون و ساخت انجام می‌دهد.
 
 ## کنترل نسخهٔ قابل انتشار
 

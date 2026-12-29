@@ -2,6 +2,7 @@
 import socket
 import struct
 from tempfile import TemporaryDirectory
+from support import CHROMIUM
 from playwright.sync_api import sync_playwright
 from rooms import server, ROOT
 
@@ -42,6 +43,6 @@ if __name__=='__main__':
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
     with TemporaryDirectory(dir=ROOT.parent) as db,server(db,port),sync_playwright() as pw:
-        b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+        b=pw.chromium.launch(executable_path=CHROMIUM)
         check(b.new_page(viewport=dict(width=360,height=740)),f'http://127.0.0.1:{port}')
         b.close()

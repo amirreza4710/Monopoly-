@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from support import CHROMIUM
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +40,7 @@ def main():
         port = sock.getsockname()[1]
     url = f'http://127.0.0.1:{port}'
     with TemporaryDirectory(dir=ROOT.parent) as db, sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path='/usr/bin/chromium')
+        browser = pw.chromium.launch(executable_path=CHROMIUM)
         host = browser.new_page(viewport={'width': 360, 'height': 740}, is_mobile=True, has_touch=True)
         guest = browser.new_page()
         host.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=url)

@@ -4,6 +4,7 @@ import os, sqlite3, socket
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from support import CHROMIUM
 from playwright.sync_api import sync_playwright
 from rooms import ROOT, server
 
@@ -12,7 +13,7 @@ with socket.socket() as sock:
     port=sock.getsockname()[1]
 url=f'http://127.0.0.1:{port}'
 with TemporaryDirectory(dir=ROOT.parent) as db, sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    browser=pw.chromium.launch(executable_path=CHROMIUM)
     p=browser.new_page(viewport={'width':360,'height':740})
     p.set_default_timeout(8000)
     with patch.dict(os.environ,PILOT_UNTIL='2099-01-01T00:00:00Z'),server(db,port):
