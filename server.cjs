@@ -3,7 +3,9 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {DatabaseSync}=require('node:sqlite'),crypto=require('node:crypto'),game=require('./game.cjs')
 const scrypt=require('node:util').promisify(crypto.scrypt)
 const dir=process.env.DATA_DIR||'/data',port=Number(process.env.PORT||8080)
-const local=process.env.LOCAL_TEST==='1',origin=local?'http://127.0.0.1:'+port:'https://monopoly.gerdoo.app'
+const local=process.env.LOCAL_TEST==='1'
+const previewHost=local && process.env.CODEX_PREVIEW_HOST
+const origin=previewHost?'https://'+previewHost:local?'http://127.0.0.1:'+port:'https://monopoly.gerdoo.app'
 if(!local&&!fs.readFileSync('/proc/self/mountinfo','utf8').split('\n').some(row=>row.split(' ')[4]===dir))throw Error('Persistent disk is not mounted')
 fs.mkdirSync(dir,{recursive:true})
 const db=new DatabaseSync(path.join(dir,'game.sqlite'))
@@ -43,7 +45,7 @@ async function auth(b,res,previous){
  const sid=crypto.randomBytes(32).toString('hex')
  run('DELETE FROM sessions WHERE key=?',previous)
  run('INSERT INTO sessions VALUES(?,?,?)',hash(sid),u.id,Date.now()+ttl*1000)
- res.setHeader('Set-Cookie',cookie+'='+sid+'; Max-Age='+ttl+'; Path=/; HttpOnly; SameSite=Lax'+(local?'':'; Secure'))
+ res.setHeader('Set-Cookie',cookie+'='+sid+'; Max-Age='+ttl+'; Path=/; HttpOnly; SameSite=Lax'+(local&&!previewHost?'':'; Secure'))
  return {name}
 }
 const members=code=>all('SELECT name,seat,uid FROM seats JOIN accounts ON accounts.id=uid WHERE code=? ORDER BY seat',code)
@@ -73,7 +75,7 @@ async function api(req,res,b){
  const id=user.id;limit('uid:'+id,200)
  if(op==='logout'){
   run('DELETE FROM sessions WHERE key=?',prev)
-  res.setHeader('Set-Cookie',cookie+'=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax'+(local?'':'; Secure'))
+  res.setHeader('Set-Cookie',cookie+'=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax'+(local&&!previewHost?'':'; Secure'))
   return {}
  }
  if(op==='list')return {rooms:all('SELECT rooms.code,rounds,save IS NOT NULL AS started,json_extract(save,\'$.state.over\') AS done FROM rooms JOIN seats USING(code) WHERE uid=? ORDER BY updated DESC LIMIT 50',id)}
@@ -102,11 +104,37 @@ async function api(req,res,b){
  need(r&&seat>=0,403);need(r.version===b.version,409,'وضعیت بازی تغییر کرده است.')
  if(op==='finishNow')need(r.host===id&&r.save,403,'فقط میزبان می‌تواند بازی را پایان دهد.')
  if(!r.save)need(op==='start'&&r.host===id&&list.length>=2,409,'برای شروع حداقل دو بازیکن لازم است.')
- const save=await game(list.map(p=>p.name),r.rounds,JSON.parse(r.save),seat,b)
+ // Carry recent notices across polling gaps, outside the rules snapshot.
+ const previous=JSON.parse(r.save)
+ const notices=previous?.notices||[]
+ // Private dice and decks never leave the server. Keep only resolved public
+ // highlights alongside notices, outside the rules snapshot, across reconnects.
+ const report=previous?.report||{bids:{}}
+ const income=previous?.state.players.map(p=>p.stats.income||0)
+ const auctionPos=previous?.state.auction?.pos
+ const save=await game(list.map(p=>p.name),r.rounds,previous,seat,b,event=>{
+  notices.push({...event,version:r.version+1})
+ })
+ save.notices=notices.slice(-100)
+ if(op==='doRoll')for(const owner of save.state.players){
+  const amount=(owner.stats.income||0)-income[owner.id]
+  if(amount>(report.rent?.amount||0))report.rent={amount,from:seat,to:owner.id,pos:save.state.players[seat].pos}
+ }
+ if(auctionPos!=null&&!save.state.auction){
+  const winner=save.board[auctionPos][0]
+  if(winner!=null)report.bids[winner]=(report.bids[winner]||0)+1
+ }
+ if(save.state.over)report.ended=Date.now()
+ save.report=report
  need(run('UPDATE rooms SET save=?,version=version+1,updated=? WHERE code=? AND version=?',JSON.stringify(save),Date.now(),code,r.version).changes,409,'وضعیت بازی تغییر کرده است.')
  return view(code,id)
 }
 const assets=new Map(Object.entries({'index.html':'text/html; charset=utf-8','favicon.ico':'image/x-icon','icon.png':'image/png','mark.svg':'image/svg+xml','online.js':'text/javascript;charset=utf-8','online.css':'text/css;charset=utf-8'}))
+assets.set('assets/lalezar.woff2','font/woff2')
+assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
+for(const file of ['tokens','components','mobile','journey','events','table'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
+for(const file of ['audio','motion','presentation','journey','events','rivals','story','daily'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
+for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')
 http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('X-Frame-Options','DENY')
@@ -132,4 +160,4 @@ http.createServer(async(req,res)=>{
   if(!e.status)console.error(e.name,e.code,e.stack?.split('\n')[1])
   send(res,{error:e.status?e.message:'ذخیره انجام نشد. دوباره امتحان کنید.'},e.status||500)
  }
-}).listen(port,local?'127.0.0.1':'0.0.0.0',()=>console.log('ready',port))
+}).listen(port,local&&!previewHost?'127.0.0.1':'0.0.0.0',()=>console.log('ready',port))

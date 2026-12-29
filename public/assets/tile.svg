@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" fill="none" stroke="#b78a4e" stroke-width=".8">
+<path d="M0 0h24l16 16L56 0h24v24L64 40l16 16v24H56L40 64 24 80H0V56l16-16L0 24ZM16 40V16h48v48H16ZM40 16l24 24-24 24-24-24Z"/>
+<path d="M40 27l4 9 9 4-9 4-4 9-4-9-9-4 9-4Z"/>
+</svg>

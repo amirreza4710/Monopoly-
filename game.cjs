@@ -1,5 +1,5 @@
 // Generated from the offline rules, one isolated state per operation.
-module.exports=async function play(names,limit,save,id,action){
+module.exports=async function play(names,limit,save,id,action,publish){
 'use strict';
 
 // ==================== Constants ====================
@@ -232,6 +232,11 @@ function calcRent(cell, pos, dice, extra=1){
   return Math.round(base * G.rentMult * extra);
 }
 
+// Capture resolved facts only. Notifications never enter G or the dice stream.
+function announce(p,kind,amount,card){
+  publish?.({player:p.id,pos:p.pos,kind,amount,card:card?.id,bankrupt:p.bankrupt});
+}
+
 function movePlayer(p, steps){
   const old = p.pos;
   p.pos = (p.pos + steps) % 40;
@@ -306,6 +311,7 @@ function pay(from, to, amount){
 
 function landOn(p, noChain = false, rentMult = 1, fixedRent = null){
   const cell = BOARD[p.pos];
+  if(noChain && ['chance','cc'].includes(cell.t))announce(p,'noDraw');
   if (cell.t === 'prop' || cell.t === 'rr' || cell.t === 'utility'){
     if (cell.owner === undefined){
       if (p.money >= cell.price){
@@ -328,6 +334,7 @@ function landOn(p, noChain = false, rentMult = 1, fixedRent = null){
           log(`${p.name} اجاره ${cell.name} (${fmt(rent)}) را به ${owner.name} پرداخت`);
           
           const paid=pay(p,owner,rent)?rent:G.lastPaid;
+          if(noChain)announce(p,'rent',-paid);
           owner.stats.income=(owner.stats.income||0)+paid;
         }
       }
@@ -338,8 +345,10 @@ function landOn(p, noChain = false, rentMult = 1, fixedRent = null){
     log(`${p.name} ${cell.name}: ${fmt(cell.amount)} پرداخت`);
     
     const ok=pay(p,null,cell.amount);if(G.rules.pot)G.pot+=ok?cell.amount:G.lastPaid;
+    announce(p,'tax',-(ok?cell.amount:G.lastPaid));
   } else if (cell.t === 'gotojail'){
     log(`${p.name} به زندان رفت!`);
+    announce(p,'gotojail');
     sendToJail(p);
   } else if (cell.t === 'chance'){
     if (noChain) log(`${p.name} روی شانس فرود آمد (کارت جدید کشیده نمی‌شود)`);
@@ -348,10 +357,13 @@ function landOn(p, noChain = false, rentMult = 1, fixedRent = null){
     if (noChain) log(`${p.name} روی صندوق همیاری فرود آمد (کارت جدید کشیده نمی‌شود)`);
     else drawCard(p, 'cc');
   } else if (cell.t === 'go'){
+    if(!noChain)announce(p,'go',G.rules.bonus);
     log(`${p.name} روی شروع ایستاد`);
   } else if (cell.t === 'jail'){
     log(`${p.name} به بازدید زندان آمد`);
+    announce(p,'visit');
   } else if (cell.t === 'parking'){
+    announce(p,'park',G.rules.pot?G.pot:undefined);
     if(G.rules.pot){p.money+=G.pot;log(`${p.name} از پارک ${fmt(G.pot)} گرفت`);G.pot=0}
     else log(`${p.name} در پارک استراحت کرد`);
   }
@@ -374,6 +386,15 @@ function drawCard(p, deckName){
 }
 
 function resolveCard(p, card, deckName){
+  const origin=p.pos;
+  function movement(){
+    const amount=card.thenMoney ? (p.bankrupt?-G.lastPaid:card.thenMoney) : undefined;
+    announce(p,'card',amount,card);
+    if(card.goToStart)announce(p,'go',G.rules.bonus);
+    else if(card.back && p.pos===0)announce(p,'backStart');
+    else if(!card.back && p.pos<origin)announce(p,'pass',G.rules.bonus);
+  }
+  if(card.jail||card.jailFree)announce(p,'card',undefined,card);
   if (card.jail){ sendToJail(p); return; }
   if (card.jailFree){
     p.jailFreeCards.push(deckName);
@@ -384,11 +405,13 @@ function resolveCard(p, card, deckName){
   if (card.money){
     if (card.money > 0) p.money += card.money;
     else pay(p, null, -card.money);
+    announce(p,'card',p.bankrupt?-G.lastPaid:card.money,card);
     return;
   }
   if (card.goToStart){
     p.pos = 0; p.money += G.rules.bonus;
     log(`${p.name} به شروع رفت و ${fmt(G.rules.bonus)} هزار تومان گرفت`);
+    movement();
     landOn(p, true);
     return;
   }
@@ -400,6 +423,7 @@ function resolveCard(p, card, deckName){
       if (card.thenMoney > 0) p.money += card.thenMoney;
       else pay(p, null, -card.thenMoney);
     }
+    movement();
     landOn(p, true);
     return;
   }
@@ -408,6 +432,7 @@ function resolveCard(p, card, deckName){
     if (target){
       movePlayer(p, target.steps);
       log(`${p.name} به نزدیک‌ترین فرودگاه (${BOARD[p.pos].name}) رفت — دو برابر اجاره`);
+      movement();
       landOn(p, true, 2);
     }
     return;
@@ -419,6 +444,7 @@ function resolveCard(p, card, deckName){
       log(`${p.name} به نزدیک‌ترین شرکت خدماتی (${BOARD[p.pos].name}) رفت — ۱۰ برابر تاس`);
       const diceSum = G.dice ? G.dice[0] + G.dice[1] : 7;
       const fixed = Math.round(10 * diceSum * G.rentMult);
+      movement();
       landOn(p, true, 1, fixed);
     }
     return;
@@ -428,6 +454,7 @@ function resolveCard(p, card, deckName){
     if (target){
       movePlayer(p, target.steps);
       log(`${p.name} به نزدیک‌ترین فرودگاه (${BOARD[p.pos].name}) رفت`);
+      movement();
       landOn(p, true);
     }
     return;
@@ -437,6 +464,7 @@ function resolveCard(p, card, deckName){
     if (target){
       movePlayer(p, target.steps);
       log(`${p.name} به نزدیک‌ترین شرکت خدماتی (${BOARD[p.pos].name}) رفت`);
+      movement();
       landOn(p, true);
     }
     return;
@@ -444,25 +472,31 @@ function resolveCard(p, card, deckName){
   if (card.back){
     p.pos = (p.pos - card.back + 40) % 40;
     log(`${p.name} ${fmt(card.back)} خانه به عقب برگشت و به ${BOARD[p.pos].name} رسید`);
+    movement();
     landOn(p, true);
     return;
   }
   if (card.payEach){
+    let paidTotal=0;
     const others = G.players.filter(q => q.id !== p.id && !q.bankrupt);
     log(`${p.name} به هر بازیکن ${fmt(card.payEach)} هزار تومان پرداخت`);
     for (const q of others){
       if (p.bankrupt) break;
       pay(p, q, card.payEach);
+      paidTotal+=p.bankrupt?G.lastPaid:card.payEach;
     }
+    announce(p,'card',-paidTotal,card);
     return;
   }
   if (card.collectEach){
+    const balance=p.money;
     const others = G.players.filter(q => q.id !== p.id && !q.bankrupt);
     log(`${p.name} از هر بازیکن ${fmt(card.collectEach)} هزار تومان گرفت`);
     for (const q of others){
       if (q.bankrupt) continue;
       pay(q, p, card.collectEach);
     }
+    announce(p,'card',p.money-balance,card);
     return;
   }
   if (card.repairs){
@@ -478,6 +512,7 @@ function resolveCard(p, card, deckName){
     } else {
       log(`${p.name} تعمیراتی ندارد`);
     }
+    announce(p,'card',-(p.bankrupt?G.lastPaid:total),card);
     return;
   }
 }
@@ -507,6 +542,7 @@ async function animateMove(p, steps, dir, gen){
     if (dir > 0 && p.pos === 0){
       p.money += G.rules.bonus;
       log(`${p.name} از شروع گذشت و ${fmt(G.rules.bonus)} هزار تومان گرفت`);
+      if(i<n-1)announce(p,'pass',G.rules.bonus);
     }
     renderBoard();
   }
@@ -539,15 +575,18 @@ async function doRoll(replay=false){
     if (d1 === d2){
       p.jail = false; p.jailTurns = 0; justFreed = true;
       log(`${p.name} با دوبل از زندان آزاد شد`);
+      announce(p,'doubles');
     } else {
       p.jailTurns++;
       if (p.jailTurns >= G.rules.jail){
         log(`${p.name} پس از ${fmt(G.rules.jail)} نوبت از زندان آزاد شد و ${fmt(G.rules.fee)} هزار تومان پرداخت`);
         pay(p,null,G.rules.fee);
+        announce(p,'fee',-(p.bankrupt?G.lastPaid:G.rules.fee));
         if (p.bankrupt){ G.animating = false;G.rolling=false;rollBase=null; endTurn(); return; }
         p.jail = false; p.jailTurns = 0; justFreed = true;
       } else {
         log(`${p.name} در زندان ماند`);
+        announce(p,'stay');
         G.doubles = 0;
         G.phase = 'rolled';
         G.animating = false;G.rolling=false;rollBase=null;
@@ -561,6 +600,7 @@ async function doRoll(replay=false){
     if (!justFreed) G.doubles++;
     if (G.doubles >= 3){
       log(`${p.name} ۳ بار پشت سر هم دوبل آورد و به زندان رفت!`);
+      announce(p,'triple');
       sendToJail(p);
       G.phase = 'rolled';
       G.animating = false;G.rolling=false;rollBase=null;
@@ -815,6 +855,7 @@ function useJailFreeCard(){
   p.jail = false;
   p.jailTurns = 0;
   log(`${p.name} از کارت آزادی از زندان استفاده کرد`);
+  announce(p,'free');
   render();
 }
 
@@ -829,6 +870,7 @@ function payToLeaveJail(){
   p.jail = false;
   p.jailTurns = 0;
   log(`${p.name} ${fmt(G.rules.fee)} هزار تومان پرداخت و از زندان آزاد شد`);
+  announce(p,'fee',-G.rules.fee);
   render();
 }
 

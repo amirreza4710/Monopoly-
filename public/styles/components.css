@@ -1,0 +1,198 @@
+@font-face{font-family:Lalezar;src:url(/assets/lalezar.woff2) format("woff2");font-display:swap}
+.cover h1,.local-title b,.gate-title,.panel .title,.hub-logo,.rule5 b,#onlineBtn{font-family:Lalezar,Vazirmatn,sans-serif;font-weight:400}
+.local-title b,#onlineBtn,.panel .title{font-size:20px}
+#onlineBtn small,.hub-logo small,.panel .title small{font-family:Vazirmatn,sans-serif}
+#onlineBtn small{font-weight:600}
+body {font-variant-numeric:tabular-nums;line-height:1.55}
+.glyph {width:1.35em;height:1.35em;vertical-align:middle;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none;flex:none}
+button .glyph:not(:only-child),.hub-logo .glyph {margin-inline-end:6px}
+button:active:not(:disabled){filter:brightness(.92);transition:filter 80ms}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.setup-overlay,body {background:linear-gradient(color-mix(in srgb,var(--bg) 89%,transparent),color-mix(in srgb,var(--bg) 94%,transparent)),url(/assets/tile.svg),var(--bg)}
+.setup-card {padding:var(--s5);font-size:var(--body);max-width:620px;border-radius:var(--r4);box-shadow:var(--shade-modal);scrollbar-gutter:stable}
+.cover {position:relative;margin:-24px -24px 20px;isolation:isolate;min-height:146px;aspect-ratio:3.12;background:#143946 url(/assets/isfahan.svg) center bottom/cover no-repeat;border-bottom:3px solid var(--brass)}
+.cover h1 {position:absolute;right:8%;top:4%;margin:0;line-height:1.35;font-size:clamp(24px,6.7vw,39px);color:#fff3d8;text-shadow:0 2px 5px #143946}
+.cover-settings {position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:50%;background:#112e36de;border:1px solid #ffe5a94d;color:#fff4d8;font-size:16px}
+#onlineBtn,#sheet5 .net .intro {background:#104f4b;color:#fff9eb;border:1px solid #bb9552;box-shadow:var(--shade-card);min-height:55px}
+#onlineBtn:before{display:none}
+#onlineBtn small,.net .intro b {color:#ffe0a3}
+#onlineBtn .glyph{width:26px;height:26px}
+.net .intro small{display:block}
+#sheet5 .net .failure{color:var(--danger-text)}
+.onlineTag {background:var(--accent-soft);color:var(--accent);font-weight:700}
+.local-title {display:flex;align-items:center;gap:var(--s3);margin:18px 0 10px;font-size:var(--heading)}
+#playerCount{margin-inline-start:auto;color:var(--muted);font-size:14px}
+.roster,.player-row,.rule5,.setup-opts,.saved-game,.modal-card,dialog,.settings-card,.gate-card {border-radius:var(--r3)}
+.roster,.player-row {padding:var(--s3);margin:0 0 10px;box-shadow:var(--shade-card)}
+.player-row {gap:8px}
+.roster b{font-size:14px}
+.rule5 b{font-size:18px}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.counter{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;row-gap:6px}
+.counter:first-child{border-inline-end:1px solid var(--border);padding-inline-end:12px}
+.counter b{grid-column:1/-1}
+.counter output{font-weight:800;font-size:18px}
+.counter button{height:44px;padding:0;font-size:21px;border-radius:50%}
+.counter button:first-of-type{background:var(--accent);color:var(--accent-ink)}
+#matchTitle,.player-row input[type=text],.player-row select,.player-row button:not(.color-swatch),.rule5 button,.nav5 button,dialog button,.settings-card button,.gate-btn {min-height:44px;border-radius:var(--r2)}
+#matchTitle,.player-row input[type=text],.player-row select {font-size:16px}
+.player-row .shape-btn {min-width:44px}
+.saved-actions .delete-save{background:var(--sec-bg);color:var(--danger-text)}
+.color-picker{flex:1 0 100%;justify-content:space-between;gap:2px}
+.color-swatch{width:clamp(25px,7vw,32px);height:clamp(25px,7vw,32px)}
+.color-swatch.selected{outline:2px solid var(--text);outline-offset:1px;border-color:var(--panel-bg)}
+.hbtn.buy,.pbtn.buy{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.nav5 {margin-block:16px}
+.nav5 button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:58px;padding:8px;font-size:13px}
+.nav5 .glyph{color:var(--accent)}
+.rule5,.resume-btn {border:1px solid color-mix(in srgb,var(--accent) 28%,transparent)}
+.setup-card .resume-row {margin:0 0 12px}
+.resume-btn {align-items:start;border-radius:var(--r3);padding:12px 16px;text-align:right;font-size:17px;position:relative;overflow-wrap:anywhere;padding-inline-end:52px}
+.resume-btn::after{content:'←';position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:24px}
+.resume-btn small,.sheetBody p,.net small,#ruleSummary,.setup-chk,.setup-card .sub,.hint{font-size:var(--small)}
+.setup-opts{padding:14px;line-height:1.9;gap:12px}
+.setup-chk input{accent-color:var(--accent);width:20px;height:20px;flex-shrink:0}
+.setup-buttons {position:sticky;bottom:-24px;z-index:4;background:var(--panel-bg);border-top:1px solid var(--border);padding:12px 0}
+.setup-buttons button{min-height:52px;font-size:16px;border-radius:var(--r2)}
+.panel {border-radius:var(--r3);box-shadow:var(--shade-card);font-size:14px}
+.panel > * {flex-shrink:0}
+.panel-head .icon-btn,#floatBtns .fbtn,.bar5 button,.match-tools button,#cameraBar button,.pcard-x,.pbtn,.hbtn {min-height:44px;min-width:44px;border-radius:var(--r2)}
+.panel-head .icon-btn {background:var(--card-bg);color:var(--accent)}
+.panel-head .title{color:var(--gold);font-size:15px}
+.match-tools button{font-size:13px}
+.match-tools .finish-now {color:var(--danger-text);border:1px solid var(--border);background:transparent}
+#finishDialog {padding:24px;max-width:400px;box-shadow:var(--shade-modal)}
+#finishDialog p{line-height:1.9}
+#finishDialog button{width:100%;margin-top:12px}
+#finishDialog .finish-now{background:#a32440;color:white}
+.bar5 span,.turn-status,.pc-count,.pc-money,.log,.gate-sub {font-size:13px}
+.turn-money,.turn-name,.pcard .pcard-price,#detail5 {font-size:16px;font-weight:700}
+.pbtn,.pcard .hbtn,.gate-btn {font-size:15px}
+.buttons .pbtn {min-height:52px}
+.fair-progress{background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;border-radius:var(--r2);min-height:44px}
+.board {box-shadow:0 0 0 2px var(--brass),0 0 0 5px var(--wood),var(--shade-board)}
+.center::before{mask:none;background:url(/assets/tile.svg);opacity:.13}
+.owner-dot {font-size:10px;background-clip:padding-box;width:14px;height:14px;line-height:12px;color:#101e2b;text-shadow:0 0 2px white;text-align:center;border:1px solid var(--cell-text);font-weight:900;z-index:3}
+.cell .price{font-size:max(11px,.8em)}
+.compact .cell .price,.compact .cell .name{display:none}
+.compact .cell .icon{font-size:clamp(13px,calc(var(--cell)*.5),20px)}
+.compact .cell.has-tokens .cell-body{display:none}
+.compact .owner-dot{width:10px;height:10px;line-height:9px;font-size:8px;top:1px;left:1px}
+.hub-logo{color:var(--gold)}
+.pcard {background:var(--panel-bg);border-radius:var(--r3);box-shadow:var(--shade-card);padding:12px;overflow:auto;gap:5px}
+.pcard>*{flex-shrink:0}
+.pcard .pcard-title {font-size:var(--heading)}
+.pcard .pcard-sub,.pcard .pcard-hint,.pcard .pcard-rent{font-size:13px}
+.pcard-rent tbody{display:table;width:100%}
+.pcard .pcard-actions {position:sticky;bottom:0;background:var(--panel-bg);padding:6px 0;flex-wrap:wrap}
+.center-inner:has(.pcard) {height:94%;width:94%}
+#peek5 {font-size:16px}
+#peek5 b{font-size:18px}
+#floatBtns #floatMute{display:flex;align-items:center;justify-content:center;font-size:16px}
+#saveNotice {z-index:1200;pointer-events:auto;right:10px;left:10px;margin:auto;max-width:450px;top:max(10px,env(safe-area-inset-top));box-shadow:var(--shade-modal);background:#85243a}
+#saveNotice span{display:block}
+#saveNotice button{background:#fff7ed;color:#64162c;min-height:44px;margin:8px 0 0 8px;padding:6px 14px;border-radius:10px}
+.hotseat-gate {background:var(--bg) url(/assets/tile.svg);z-index:1500}
+.gate-card {background:var(--panel-bg);padding:32px;border:2px solid var(--gold);box-shadow:var(--shade-modal);max-width:min(94vw,440px);overflow-wrap:anywhere}
+.gate-card .gate-btn{min-height:52px;width:100%}
+.results {text-align:center;line-height:1.7;overflow-wrap:anywhere;animation:reveal .45s ease-out}
+.results .hub-logo {display:block;font-size:18px;color:var(--gold)}
+.results .pchip {font-size:14px}
+.panel .results{gap:10px;font-size:14px}
+.panel .results button,.record{width:100%;font-size:14px}
+.record {padding:12px;background:var(--card-bg);border-radius:12px}
+.record p{margin:4px 0}
+@keyframes reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pcard,.gate-card{animation:reveal .18s ease-out}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+button .glyph{margin-inline-end:5px}
+button.icon-btn .glyph,.cover-settings .glyph,#floatMute .glyph{margin:0}
+.hub-name,.hub .pchip .chip-label,.hub .pchip .pmoney{color:var(--text)}
+.hub-name,.hub-money,.hub-status,.hub-log,.hub .pchip{font-size:max(12px,.82em)}
+.hub-logo small{font-size:max(11px,.67em)}
+.card3d .hub{--accent:var(--brass);--accent-ink:#1e2726}
+.card3d .hub .pchip span,.card3d .hub-name{color:#fff8eb}
+#boardWrap.focusing .pcard-price{font-size:16px}
+#boardWrap.focusing .pcard-sub{display:block;font-size:13px}
+#boardWrap.focusing .pcard-actions{padding-bottom:0}
+#boardWrap.focusing #focusBuy,#boardWrap.focusing #card3d.detail{bottom:11%;top:auto;max-height:74%;padding:5px}
+#boardWrap.focusing .pcard{padding-top:12px}
+.pcard .pcard-rent{flex:1 1 auto;min-height:52px}
+.cube5.roll{animation-duration:var(--roll-duration,.52s)}
+#app .cell .owner-dot{font-size:10px;color:white;text-shadow:0 1px 2px black;width:13px;height:13px;line-height:11px}
+#app .cell .shelf{background:none}
+.panel .results .record{order:2}
+.panel .results .hbtn.go{order:0}
+.panel .results .hbtn.sec{order:1}
+#panel .results .pchip{font-size:14px}
+#panel .results .hub-logo{display:block}
+.short-name{display:none;font-variant-ligatures:common-ligatures}
+.compact .short-name{display:block;font-size:11px;white-space:nowrap;font-weight:800;line-height:1.3;transform:scaleX(.92)}
+.compact .short-name.long{transform:scaleX(.78)}
+.compact .short-name.wide{transform:scaleX(.64)}
+.compact .cell.owned .short-name{margin-top:6px}
+.cell .icon .glyph{height:1.32em;width:1.32em;color:var(--cell-text);stroke-width:2}
+.cell .icon{filter:none}
+.cell .icon:has(use[href$="#chance"]){color:var(--danger-text)}
+.cell .icon use[href$="#chance"]{stroke-width:3.5}
+.cell:focus-visible{outline:3px solid var(--cell-text);outline-offset:-4px}
+.cell:has(.shelf .active-token){overflow:visible;z-index:4}
+.cell .shelf .active-token{animation:none}
+.cell .shelf::before{border-radius:0 0 4px 4px}
+#boardWrap.focusing .board.compact .center{visibility:visible;background:var(--center-bg1)}
+#boardWrap.focusing .board.compact .center-inner{visibility:hidden}
+#boardWrap.focusing .board.compact .center::before{opacity:.2}
+#app .pcard .pcard-actions button{min-height:44px}
+#app .pcard .pcard-actions{background:var(--panel-bg)}
+.card3d.detail .results .hub-logo{display:block;color:var(--gold)}
+#app .hub .hub-name,#app .hub .hub-money{font-size:max(13px,.85em)}
+#app .card3d .hub .hub-money{color:#baf1d8}
+#app .card3d .hub .hub-name{color:#fff}
+#app .card3d .hub .hbtn.sec{color:var(--sec-text)}
+
+.settings-head h2,.settings-label{display:flex;align-items:center;gap:8px}
+.settings-head h2{font:400 22px Lalezar,Vazirmatn,sans-serif}
+.settings-label{font-size:14px;color:var(--text);letter-spacing:normal}
+.settings-label .glyph,.settings-head .glyph{color:var(--accent);width:21px;height:21px}
+.feedback-switches{display:flex;flex-wrap:wrap;gap:4px 20px}
+.feedback-switches .switch{min-height:44px;font-size:14px;font-weight:700}
+.switch input:focus-visible + .switch-track{outline:2px solid var(--gold);outline-offset:3px}
+
+/* Illustrated title deeds, shared by inspection, landing and purchase. */
+.landmark{display:block;width:100%;height:auto;max-height:136px;background:var(--art-sky,#173c56)}
+[data-theme="light"] .landmark{--art-sky:#f6dcb2;--plane:#173c56}
+.modal-card .landmark{max-height:84px;border-radius:10px}
+#app .pcard.deed{padding:0;gap:0;overflow:auto}
+.deed-face{background:var(--panel-bg);color:var(--text);line-height:1.45;font-variant-numeric:tabular-nums}
+.deed-face .landmark{border-bottom:5px solid var(--pc);box-sizing:content-box}
+.deed-name,.deed-info,.deed-metrics{display:flex;justify-content:space-between;align-items:center;gap:4px;padding-inline:10px}
+.deed-name{font:400 clamp(18px,4vw,23px)/1.3 Lalezar,Vazirmatn,sans-serif;margin-top:4px}
+.deed-progress,.deed-owner{display:flex;align-items:center;gap:4px}
+.deed-progress i,.deed-owner:before{width:10px;height:10px;border-radius:50%;border:1px solid var(--muted)}
+.deed-progress .filled{background:var(--pc);border-color:currentColor}
+.deed-info{font-size:12px;color:var(--muted)}
+.deed-owner{min-width:0;color:var(--text)}
+.deed-owner:before{content:"";background:var(--owner);flex:none}
+.deed-owner bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deed-metrics{padding:6px 4px;margin-top:4px;background:var(--card-bg);font-size:12px}
+.deed-metrics>span{display:flex;align-items:center;justify-content:center;flex:1;gap:3px;white-space:nowrap}
+.deed-metrics>span+span{border-inline-start:1px solid var(--border)}
+.deed-metrics bdi{font-size:15px;font-weight:900}
+.deed-metrics svg{width:15px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.deed details{font-size:14px;padding:0 10px}
+.deed summary{cursor:pointer;padding-block:7px;color:var(--accent)}
+#app .deed .pcard-actions{padding:5px;margin:0;gap:4px}
+#app .deed .pcard-actions button{flex:auto;padding-inline:5px;font-size:14px}
+#peek5:has(.deed-face){padding:0;overflow:hidden;top:52%}
+#peek5:has(.deed-face),.deed{container-type:inline-size}
+@container (max-width:285px){
+  .deed-face .landmark{max-height:84px}
+  .deed-name,.deed-info{padding-inline:5px}
+  .deed-metrics svg{width:12px}
+  .deed-metrics>span{gap:2px}
+  #app .deed .pcard-actions button{font-size:12px;padding-inline:2px}
+}
+.pcard>.event-hero{--enamel:#156768;width:clamp(44px,9vh,92px);align-self:center}
+#app[inert] #peek5{visibility:hidden}

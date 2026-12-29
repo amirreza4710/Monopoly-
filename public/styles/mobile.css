@@ -1,0 +1,87 @@
+body{height:100dvh}
+.setup-overlay {padding:max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#stop5{bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;background:var(--panel-bg);color:var(--danger-text);border:1px solid var(--border);padding:6px 12px;font-size:13px}
+@media(max-width:650px){
+ body.three-mode #toast{bottom:calc(64px + env(safe-area-inset-bottom));width:max-content}
+ #floatBtns .fbtn{background:var(--panel-bg);color:var(--text)}
+}
+@media(max-width:650px){
+ .setup-card{padding:12px;scrollbar-gutter:auto}
+ .cover{margin:-12px -12px 14px;min-height:112px}
+ .cover-settings{left:5px;top:4px}
+ .setup-buttons{bottom:-12px;padding:9px 0}
+ .nav5 button{flex-direction:column;padding:5px 2px;font-size:12px}
+ .roster,.player-row{padding:9px}
+ .rule5{padding:10px}
+ .local-title{font-size:16px}
+ .player-row input[type=text]{flex-basis:76px}
+ .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .seg button{padding:6px 3px}
+ #app input:not([type=checkbox]),dialog input:not([type=checkbox]),.modal-card input:not([type=checkbox]){font-size:16px}
+ .hub-actions .hbtn{font-size:13px;padding:6px 9px}
+ .hub-actions .glyph{width:16px}
+ .panel .buttons{position:sticky;top:0;bottom:0;z-index:4;background:var(--panel-bg);padding:4px 0}
+ #boardWrap #cameraBar{gap:6px;background:var(--panel-bg);border-radius:14px;padding:2px}
+ #cameraBar button{font-size:12px}
+ #boardWrap.focusing #cameraBar,.board-wrap:has(.card3d.detail) #cameraBar{visibility:hidden}
+ .modal-card,.settings-card {max-height:90dvh;overflow-y:auto}
+}
+@media(orientation:portrait){
+ #app:not(.panel-hidden){grid-template-rows:minmax(0,1fr) minmax(0,clamp(240px,calc(100dvh - 100vw - 20px),55dvh))}
+ #app .panel{max-height:none;padding:8px;gap:6px}
+ .panel .turn-card{order:-1}
+ .panel .buttons{order:-1}
+ .panel .panel-head{order:-2}
+ .panel .dice-row{display:none}
+ .panel .bar5 button{padding:5px 10px}
+ .panel .title small{display:none}
+ .panel .panel-head{gap:4px}
+ .panel .onlineTag{order:1}
+ .panel .players-list,.panel .news{order:2}
+ .panel .hub.results{order:-1}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #app:not(.panel-hidden){grid-template-columns:clamp(256px,40vw,330px) 1fr}
+ .panel .buttons{position:sticky;bottom:0;z-index:3;background:var(--panel-bg)}
+ .panel .title small{display:none}
+ .gate-card{max-height:94dvh;overflow:auto;padding:12px}
+}
+
+/* Reserve a rail outside the board, including on devices with a display cutout. */
+#app.panel-hidden{padding-top:calc(max(8px,env(safe-area-inset-top)) + 52px)}
+@media(orientation:landscape){
+ #app{grid-template-rows:minmax(0,1fr)}
+}
+#boardWrap:not(.zoomed){grid-template: minmax(0,1fr) / minmax(0,1fr)}
+#stop5{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));left:auto;bottom:auto}
+#floatBtns .glyph:not(:only-child){display:none}
+@media(hover:hover) and (pointer:fine){
+ #floatBtns{opacity:.69;transform-origin:left center;transform:scale(.94);transition:opacity .18s,transform .18s}
+ #floatBtns:is(:hover,:focus-within){opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #floatBtns{transition:none;transform:none}
+}
+@media(max-width:520px){
+ #floatBtns{gap:2px}
+ #floatBtns .fbtn{width:44px;padding:0;font-size:16px}
+ #floatBtns .fbtn span{display:none}
+ #floatBtns [onclick="toggle3D()"]::before{content:"۳بعدی";font-size:12px}
+ body.three-mode #floatBtns [onclick="toggle3D()"]::before{content:"۲بعدی"}
+ #floatBtns .glyph:not(:only-child){display:inline-block;margin:0}
+ #stop5{font-size:12px;padding-inline:6px}
+}
+@media(max-width:350px){
+ #stop5{width:68px;line-height:1.3;padding:2px}
+}
+
+/* Camera and canvas occupy disjoint rectangles even when zooming or panning. */
+#gl3d{height:calc(100% - 54px);bottom:auto}
+#boardWrap :is(.center-inner,.card3d,.pcard,#focusBuy,.pcard-rent){
+ scrollbar-width:none;overscroll-behavior:contain
+}
+#boardWrap :is(.center-inner,.card3d,.pcard,#focusBuy,.pcard-rent)::-webkit-scrollbar{display:none}
+#card3d.compact-turn:not(.detail) .hub{gap:4px}
+#card3d.compact-turn:not(.detail) .hub-logo,
+#card3d.minimal-turn:not(.detail) :is(.hub-log,.hub-players){display:none}
+#boardWrap .board.compact .center-inner>.hub:not(.results) .hub-logo{display:none}
