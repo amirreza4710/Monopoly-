@@ -1,0 +1,14 @@
+<div class="nav5">
+ <button onclick="profilePage()">پروفایل و سوابق</button>
+ <button onclick="savesPage()">بازی‌های من</button>
+ <button onclick="backupPage()">پشتیبان</button>
+</div>
+<div class="rule5"><div><b>قوانین مسابقه</b><div id="ruleSummary"></div></div><button onclick="rulesPage()">تنظیم قوانین</button></div>
+<input id="matchTitle" maxlength="45" placeholder="نام مسابقه (اختیاری)" aria-label="نام مسابقه">
+<dialog id="sheet5"></dialog>
+<dialog id="break5" oncancel="event.preventDefault();unpause5()"><h2>بازی متوقف است</h2>
+<button class="primary5" onclick="unpause5()">ادامهٔ بازی</button>
+<button onclick="newGame()">ذخیره و بازگشت به خانه</button></dialog>
+<button id="stop5" hidden onclick="finishNow()">پایان فوری</button>
+<div id="saveNotice" hidden>ذخیره انجام نشد. فضای مرورگر را بررسی کنید.</div>
+<div id="peek5" hidden></div>

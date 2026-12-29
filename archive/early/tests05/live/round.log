@@ -1,0 +1,16 @@
+PASS local audio + font
+PASS seven bots
+PASS chance move
+PASS auction focus
+PASS shared 3D auction
+1250 0 🎲 بازی شروع شد!,آرش تاس ۳ و ۴ (جمع ۷) ریخت,آرش به شانس رسید,آرش کارت شانس کشید: «به بازار تجریش بروید»,آرش از شر
+8 player result [
+  8,
+  [ 1 ],
+  [
+    1310, 1525, 1300,
+    1475, 1300, 1500,
+    1500, 1500
+  ]
+]
+PASS two games transferred to new context

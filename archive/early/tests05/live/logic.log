@@ -1,0 +1,49 @@
+shared across paths false
+parity [ 1347, 1480, 10, true, 1, false ]
+Failed to load resource: the server responded with a status of 404 ()
+PASS start+cash
+PASS start card
+PASS tax
+PASS parking
+PASS voluntary fee
+PASS forced release
+PASS rule toggles
+PASS rent 0.5
+PASS rent 1
+PASS rent 1.5
+PASS rent 3
+PASS 36 dice pairs
+PASS active time only
+PASS finish current round
+PASS restored last round + tie
+worth 1290,1,0,3,300
+PASS net worth incl hotel
+PASS 1090 fixture
+PASS round cap
+PASS hotel
+PASS houses
+PASS deeds
+PASS cash
+PASS mid roll recovery
+PASS storage failure
+PASS all buyer + auction + trade combinations
+PASS counter
+PASS counter refused
+PASS counter once
+PASS spectator bot runs
+PASS immediate end moving
+PASS immediate end auction
+PASS sole survivor
+PASS profile awards
+PASS rule groups
+PASS duplicate results
+PASS last round double
+PASS unconfirmed bid ignored
+PASS extra roll after auction
+PASS last round completed after double + auction
+PASS skip
+PASS both
+PASS replace
+PASS full backup
+PASS malformed backup
+PASS guest import

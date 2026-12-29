@@ -1,0 +1,66 @@
+Failed to load resource: the server responded with a status of 404 ()
+Failed to load resource: the server responded with a status of 404 ()
+1366 {
+  inside: true,
+  overlap: false,
+  actions: true,
+  scroll: 0,
+  wide: 0,
+  board: [ 1041.484375, 752 ]
+}
+390 {
+  inside: true,
+  overlap: false,
+  actions: true,
+  scroll: 0,
+  wide: 0,
+  board: [ 374, 465.53125 ]
+}
+844 {
+  inside: true,
+  overlap: false,
+  actions: true,
+  scroll: 0,
+  wide: 0,
+  board: [ 568.8125, 374 ]
+}
+320 {
+  inside: true,
+  overlap: false,
+  actions: true,
+  scroll: 0,
+  wide: 0,
+  board: [ 304, 305.453125 ]
+}
+768 {
+  inside: true,
+  overlap: false,
+  actions: true,
+  scroll: 0,
+  wide: 0,
+  board: [ 752, 569.921875 ]
+}
+1024 {
+  inside: true,
+  overlap: false,
+  actions: true,
+  scroll: 0,
+  wide: 0,
+  board: [ 760, 752 ]
+}
+667 {
+  inside: true,
+  overlap: false,
+  actions: true,
+  scroll: 0,
+  wide: 0,
+  board: [ 444.90625, 359 ]
+}
+1920 {
+  inside: true,
+  overlap: false,
+  actions: true,
+  scroll: 0,
+  wide: 0,
+  board: [ 1556, 1064 ]
+}
