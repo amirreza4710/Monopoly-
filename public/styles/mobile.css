@@ -85,3 +85,27 @@ body{height:100dvh}
 #card3d.compact-turn:not(.detail) .hub-logo,
 #card3d.minimal-turn:not(.detail) :is(.hub-log,.hub-players){display:none}
 #boardWrap .board.compact .center-inner>.hub:not(.results) .hub-logo{display:none}
+
+/* Android Mini App: the device cutout and Telegram controls occupy separate insets. */
+.tg-android{
+ --tg-h:min(100dvh,var(--tg-height,100dvh));
+ --tg-t:calc(max(env(safe-area-inset-top),var(--tg-safe-top,0px)) + var(--tg-content-top,0px));
+ --tg-b:calc(max(env(safe-area-inset-bottom),var(--tg-safe-bottom,0px)) + var(--tg-content-bottom,0px));
+ --tg-l:calc(max(env(safe-area-inset-left),var(--tg-safe-left,0px)) + var(--tg-content-left,0px));
+ --tg-r:calc(max(env(safe-area-inset-right),var(--tg-safe-right,0px)) + var(--tg-content-right,0px))
+}
+.tg-android body,.tg-android :is(.setup-overlay,.modal-overlay){
+ height:var(--tg-h);bottom:auto
+}
+.tg-android :is(#app,.setup-overlay,.modal-overlay){
+ padding:max(8px,var(--tg-t)) max(8px,var(--tg-r)) max(8px,var(--tg-b)) max(8px,var(--tg-l))
+}
+.tg-android #app.panel-hidden{padding-top:calc(max(8px,var(--tg-t)) + 52px)}
+.tg-android #floatBtns{top:max(8px,var(--tg-t));left:max(8px,var(--tg-l))}
+.tg-android #stop5{top:max(8px,var(--tg-t));right:max(8px,var(--tg-r))}
+.tg-android #boardWrap{touch-action:pan-x pan-y;overscroll-behavior:contain}
+@media(orientation:portrait){
+ .tg-android #app:not(.panel-hidden){
+  grid-template-rows:minmax(0,1fr) minmax(0,clamp(140px,calc(var(--tg-h) - var(--tg-t) - var(--tg-b) - 100vw - 20px),50%))
+ }
+}

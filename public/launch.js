@@ -16,12 +16,85 @@ const MiniApp = (() => {
       return true
     } catch { return false }
   }
+  // Read only client capabilities before the launch hash is removed.
+  function androidWindow() {
+    if (!active || typeof window.TelegramWebviewProxy?.postEvent !== 'function') return
+    const hash = new URLSearchParams(location.hash.slice(1))
+    const param = key => hash.get(key) || new URLSearchParams(location.search).get(key)
+    const platform = param('tgWebAppPlatform')
+    const androidClient = platform ? /^android(_x)?$/.test(platform) : /Android/i.test(navigator.userAgent)
+    if (!androidClient) return
+    const modern = parseInt(param('tgWebAppVersion'),10) >= 8
+    const root = document.documentElement
+    root.classList.add('tg-android')
+    let full = false
+    function measure() {
+      post('web_app_request_viewport')
+      if (modern) {
+        post('web_app_request_safe_area')
+        post('web_app_request_content_safe_area')
+      }
+    }
+    function receive(event, data) {
+      if (!data || typeof data !== 'object') return
+      if (event === 'viewport_changed') {
+        if (data.is_state_stable === false || !Number.isFinite(data.height) || data.height <= 0) return
+        root.style.setProperty('--tg-height',data.height+'px')
+      } else if (event === 'safe_area_changed' || event === 'content_safe_area_changed') {
+        const kind = event === 'safe_area_changed' ? 'safe' : 'content'
+        for (const edge of ['top','bottom','left','right']) {
+          const value = data[edge]
+          if (Number.isFinite(value) && value >= 0)
+            root.style.setProperty('--tg-'+kind+'-'+edge,value+'px')
+        }
+      } else if (event === 'fullscreen_changed') {
+        full = data.is_fullscreen === true
+        root.style.removeProperty('--tg-height')
+        measure()
+      } else if (event === 'fullscreen_failed') {
+        if (data.error === 'ALREADY_FULLSCREEN') full = true
+        else {
+          post('web_app_expand')
+          toast('تمام‌صفحه در دسترس نیست. پنجره را تا جای ممکن باز کردیم.')
+        }
+        measure()
+      }
+    }
+    // Native Android delivers events through Telegram.WebView.receiveEvent.
+    const telegram = window.Telegram ||= {}
+    const bridge = telegram.WebView ||= {}
+    const previous = bridge.receiveEvent
+    bridge.receiveEvent = function(event, data) {
+      receive(event, data)
+      return previous?.apply(this, arguments)
+    }
+    return {
+      start() {
+        window.addEventListener('resize', () => {
+          root.style.removeProperty('--tg-height')
+          measure()
+        })
+        measure()
+        if (modern) post('web_app_request_fullscreen')
+      },
+      toggle() {
+        if (!modern) {
+          post('web_app_expand')
+          toast('برای تمام‌صفحه، تلگرام را به‌روز کن.')
+          return
+        }
+        post(full ? 'web_app_exit_fullscreen' : 'web_app_request_fullscreen')
+      }
+    }
+  }
+  const android = androidWindow()
   if (active) {
     const match = /^room_([a-f0-9]{10})$/i.exec(start) || /^#invite=([a-f0-9]{10})$/i.exec(location.hash)
     // Do not retain Telegram launch data in a shared invitation or browser history.
     history.replaceState(null, '', '/telegram' + (start==='pilot'||go==='pilot'||new URLSearchParams(location.search).get('pilot')==='1'?'?pilot=1':'') + (match ? '#invite=' + match[1].toUpperCase() : ''))
     post('web_app_ready')
     post('web_app_expand')
+    android?.start()
   }
   function link(code) {
     return active && bot ? 'https://t.me/' + bot + '?startapp=room_' + code : ''
@@ -55,7 +128,7 @@ const MiniApp = (() => {
       connectRoom()
     }else if(go==='pilot'&&document.documentElement.hasAttribute('data-pilot'))Pilot.open()
   }
-  return {link,parse,share,login,launch,canLogin:()=>!!signed,pilot:active && start==='pilot'}
+  return {link,parse,share,login,launch,android,canLogin:()=>!!signed,pilot:active && start==='pilot'}
 })()
 
 const Pilot = (() => {
