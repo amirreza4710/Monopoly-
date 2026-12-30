@@ -22,12 +22,13 @@ jobs:
           python-version: '3.12'
       - name: Syntax and types
         run: |
-          for file in *.cjs public/*.js public/js/*.js tests/*.cjs; do node --check "$file"; done
+          for file in *.cjs public/*.js public/js/*.js public/voice/*.js tests/*.cjs; do node --check "$file"; done
           npx --yes -p typescript@5.9.3 tsc --noEmit --allowJs --checkJs --skipLibCheck --target es2022 public/js/*.js
       - name: Telegram fixtures and engine baseline
         run: |
           node tests/bot.cjs
           node tests/engine.cjs
+          node tests/voice-intents.cjs
       - name: Install browser
         run: |
           python -m pip install playwright==1.56.0

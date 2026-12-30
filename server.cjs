@@ -179,11 +179,28 @@ assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
 for(const file of ['tokens','components','mobile','journey','events','table'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
 for(const file of ['audio','motion','presentation','journey','events','rivals','story','daily'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
 for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')
+// Public opt-in configuration. Never expose credentials or arbitrary CSP text.
+function voiceConfig(){
+ if(process.env.ASR_ENABLED!=='true')return null
+ try{
+  const u=new URL(process.env.ASR_SERVICE_URL)
+  const loopback=local&&!previewHost&&['localhost','127.0.0.1','[::1]'].includes(u.hostname)
+  if(u.protocol!=='https:'&&!(loopback&&u.protocol==='http:'))return null
+  if(u.username||u.password||u.search||u.hash||!/^[/a-zA-Z0-9_-]+$/.test(u.pathname)
+    ||!/^([a-z0-9.-]+|\[::1\])$/.test(u.hostname))return null
+  return {base:u.origin+u.pathname.replace(/\/+$/,''),origin:u.origin}
+ }catch{return null}
+}
+const voice=voiceConfig()
+if(voice){
+ for(const name of ['controller','intents','pcm'])assets.set('voice/'+name+'.js','text/javascript;charset=utf-8')
+ assets.set('voice/voice.css','text/css;charset=utf-8')
+}
 http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('X-Frame-Options','DENY')
  res.setHeader('Referrer-Policy','no-referrer')
- res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+ res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'"+(voice&&voice.origin!==origin?' '+voice.origin:'')+"; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
  try{
   const url=req.url.split('?')[0]
   if(url==='/telegram/webhook'){
@@ -205,8 +222,8 @@ http.createServer(async(req,res)=>{
   const file=url==='/'||url==='/telegram'?'index.html':url.slice(1)
   need(assets.has(file)&&['GET','HEAD'].includes(req.method),404)
   let data=fs.readFileSync(path.join(__dirname,'public',file))
-  if(file==='index.html'&&(bot||pilotActive())){
-   const flags=(bot?' data-telegram-bot="'+bot+'"':'')+(pilotActive()?' data-pilot':'')+(telegram&&url==='/telegram'?' data-telegram-login':'')
+  if(file==='index.html'&&(bot||pilotActive()||voice)){
+   const flags=(voice?' data-asr="'+voice.base+'"':'')+(bot?' data-telegram-bot="'+bot+'"':'')+(pilotActive()?' data-pilot':'')+(telegram&&url==='/telegram'?' data-telegram-login':'')
    data=Buffer.from(data.toString().replace('<html ','<html'+flags+' '))
   }
   res.writeHead(200,{'Content-Type':assets.get(file),'Content-Length':data.length,'Cache-Control':'no-cache'})
