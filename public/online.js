@@ -160,6 +160,7 @@ function watchNet(token){
  },document.hidden?6000:1400)
 }
 function showNet(room){
+ window.tableVoice?.cancel()
  const before=online;online=room
  if(!room.save){
   screenNet('اتاق انتظار',`<div class="inviteBox">
@@ -208,6 +209,7 @@ function showNet(room){
  }
 }
 async function sendNet(op,value){
+ window.tableVoice?.cancel()
  if(netBusy||!online)return
  const token=epoch;netBusy=true
  try{
@@ -217,6 +219,7 @@ async function sendNet(op,value){
  finally{netBusy=false}
 }
 function exitNet(){
+ window.tableVoice?.cancel()
  epoch++;clearTimeout(netTimer)
  if(netGame()){running=false;localHome()}
  online=null;dismiss()

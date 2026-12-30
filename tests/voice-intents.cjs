@@ -18,3 +18,23 @@ for(const flag of ['requires_confirmation','requiresConfirmation']){
 }
 assert.equal(plan({intent:'ROLL_DICE'},idle).confirm,true)
 console.log('PASS voice allowlist, turn constraints, prices and mandatory confirmation')
+
+const vm = require('node:vm'), fs = require('node:fs')
+for (const sampleRate of [16000,44100,48000]) {
+  let count = 0
+  vm.runInNewContext(fs.readFileSync(require.resolve('../public/voice/pcm.js'),'utf8'), {
+    sampleRate, AudioWorkletProcessor: class {},
+    registerProcessor(_, Processor) {
+      const node = new Processor()
+      node.port = {postMessage(data) {
+        assert.ok(data.every(x=>x===0.25))
+        count += data.length
+      }}
+      for (let i=0;i<sampleRate;i+=128) {
+        node.process([[new Float32Array(Math.min(128,sampleRate-i)).fill(0.25)]])
+      }
+    }
+  })
+  assert.equal(count,16000)
+}
+console.log('PASS 16, 44.1 and 48 kHz input to 16 kHz mono')

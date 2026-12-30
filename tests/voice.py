@@ -156,7 +156,35 @@ def run(browser,url):
     page.reload()
     start(page)
     enable(page)
-    request().fulfill(status=503)
+    for event in ['pointercancel','blur']:
+        hold(page)
+        page.evaluate("event=>(event==='blur'?window:el('tableMic')).dispatchEvent(new Event(event))",event)
+        page.mouse.up()
+        assert page.evaluate("tracks.every(t=>t.readyState==='ended')")
+        assert not pending
+    late=request()
+    page.evaluate("exitNet()")
+    late.fulfill(json=dict(intent='ROLL_DICE',requires_confirmation=False))
+    page.wait_for_timeout(100)
+    assert page.evaluate("G.phase==='idle'&&!G.animating")
+    for status in [503,429,None]:
+        route=request()
+        if status:
+            route.fulfill(status=status)
+        expect(page.locator('#tableMic')).to_have_count(0,timeout=7000)
+        expect(page.locator('#toast')).to_contain_text('دکمه')
+        if not status:
+            route.fulfill(json=dict(intent='ROLL_DICE',requires_confirmation=False))
+        enable(page)
+    hold(page)
+    page.evaluate("dispatchEvent(new Event('offline'))")
+    page.mouse.up()
+    assert page.evaluate("tracks.every(t=>t.readyState==='ended')")
+    expect(page.locator('#toast')).to_contain_text('اینترنت')
+    enable(page)
+    page.evaluate("()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('','NotAllowedError')}}")
+    page.locator('#tableMic').click()
+    expect(page.locator('#toast')).to_contain_text('مجوز')
     expect(page.locator('#tableMic')).to_have_count(0)
     page.unroute('**/asr/ready')
     page.route('**/asr/ready',lambda r:r.fulfill(status=503))
@@ -177,8 +205,13 @@ if __name__=='__main__':
         for enabled,base in [('false',url),('true','https://example.org/;bad'),('true','')]:
             with patch.dict(os.environ,ASR_ENABLED=enabled,ASR_SERVICE_URL=base),server(db,port):
                 page=browser.new_page()
+                calls=[]
+                page.on('request',lambda r:calls.append(r.url) if '/voice/' in r.url or '/asr/' in r.url else None)
                 assert "connect-src 'self';" in page.goto(url).headers['content-security-policy']
                 assert page.locator('#voiceCheck').count()==0
+                start(page)
+                assert not calls and not page.locator('#tableMic').count()
+                assert page.request.get(url+'/voice/controller.js').status==404
                 page.close()
         with patch.dict(os.environ,ASR_ENABLED='true',ASR_SERVICE_URL=url+'/asr'),server(db,port):
             run(browser,url)

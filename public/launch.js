@@ -124,10 +124,13 @@ if (document.documentElement.dataset.asr && window.isSecureContext &&
     window.tableVoice?.stop()
     control.checked = false
     hint.textContent = message
+    if (message !== note) toast(message)
   }
-  window.addEventListener('offline', () => disable())
+  const offline = 'اینترنت قطع است. با دکمه‌ها ادامه بده.'
+  window.addEventListener('offline', () => { if (control.checked) disable(offline) })
   control.onchange = async () => {
-    if (!control.checked || !navigator.onLine) return disable()
+    if (!control.checked) return disable()
+    if (!navigator.onLine) return disable(offline)
     const request = pending = new AbortController()
     hint.textContent = 'در حال بررسی دسترسی به ندای میز…'
     const timer = setTimeout(() => request.abort(), 4000)

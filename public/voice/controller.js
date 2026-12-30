@@ -43,8 +43,11 @@ function current(t) {
 function release(t) {
   clearTimeout(t.limit)
   t.stream?.getTracks().forEach(track => {track.onended = null; track.stop()})
+  t.input?.disconnect()
+  t.input = null
   t.node?.disconnect()
-  if (t.node) t.node.port.onmessage = null
+  if (t.node) { t.node.onprocessorerror = t.node.port.onmessage = null; t.node.port.close() }
+  if (t.ctx) t.ctx.onstatechange = null
   if (t.ctx && t.ctx.state !== 'closed') t.ctx.close().catch(()=>{})
   t.ctx = t.stream = t.node = null
 }
@@ -158,10 +161,11 @@ async function begin(pointer) {
     stage:'opening',samples:new Int16Array(96000),size:0}
   mic.dataset.status = 'opening'
   mic.setAttribute('aria-pressed','true')
-  t.limit = setTimeout(()=>cancelIfSame(t),15000)
+  t.limit = setTimeout(()=>{
+    if (task === t) disable('میکروفون آماده نشد. با دکمه‌ها ادامه بده.')
+  },15000)
   try {
-    const ctx = t.ctx = new AudioContext({sampleRate:16000})
-    if (ctx.sampleRate !== 16000) throw Error()
+    const ctx = t.ctx = new AudioContext()
     const resume = ctx.resume()
     const permission = navigator.mediaDevices.getUserMedia({audio:{channelCount:1},video:false})
     permission.then(stream=>{
@@ -170,8 +174,15 @@ async function begin(pointer) {
     },()=>{})
     await Promise.all([resume,permission,ctx.audioWorklet.addModule('/voice/pcm.js')])
     if (!current(t)) return cancelIfSame(t)
-    const input = ctx.createMediaStreamSource(t.stream)
+    if (ctx.state !== 'running') throw Error()
+    ctx.onstatechange = () => {
+      if (task === t && ctx.state !== 'running') cancel()
+    }
+    const input = t.input = ctx.createMediaStreamSource(t.stream)
     const node = t.node = new AudioWorkletNode(ctx,'table-pcm',{numberOfOutputs:0,channelCount:1,channelCountMode:'explicit'})
+    node.onprocessorerror = () => {
+      if (task === t) disable('ضبط متوقف شد. با دکمه‌ها ادامه بده.')
+    }
     t.stream.getTracks().forEach(track=>track.onended=()=>cancelIfSame(t))
     node.port.onmessage = ({data}) => {
       if (t.stage !== 'recording' || task !== t) return
@@ -185,7 +196,7 @@ async function begin(pointer) {
     clearTimeout(t.limit)
     t.limit = setTimeout(()=>finish(pointer),5500)
   } catch {
-    if (task === t) disable('دسترسی به میکروفون را در مرورگر بررسی کن.')
+    if (task === t) disable('مجوز میکروفون را بررسی کن. با دکمه‌ها ادامه بده.')
   }
 }
 async function finish(pointer) {
@@ -201,6 +212,7 @@ async function finish(pointer) {
       body:t.samples.subarray(0,t.size+8000),credentials:'omit',cache:'no-store',
       redirect:'error',signal:t.controller.signal
     })
+    if (res.status === 429) return disable('سهمیهٔ این دقیقه تمام شد. با دکمه‌ها ادامه بده.')
     if (!res.ok) throw Error()
     const result = await res.json()
     if (task === t && !t.controller.signal.aborted) present(t,result)
@@ -215,7 +227,7 @@ mic.oncontextmenu = e=>e.preventDefault()
 mic.onpointerdown = e=>{
   if (e.button || !e.isPrimary || task) return
   e.preventDefault()
-  mic.setPointerCapture(e.pointerId)
+  try { mic.setPointerCapture(e.pointerId) } catch { return }
   begin(e.pointerId)
 }
 mic.onpointerup = e=>finish(e.pointerId)
