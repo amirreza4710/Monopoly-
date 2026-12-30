@@ -66,11 +66,13 @@ done
 
 ```sh
 node --check game.cjs && node --check server.cjs && node --check public/online.js && node --check public/launch.js && node --check tools/pilot-report.cjs
-npx --yes -p typescript@5.9.3 tsc --noEmit --allowJs --checkJs --skipLibCheck --target es2022 public/js/*.js
+npx --yes -p typescript@5.9.3 tsc --noEmit --allowJs --checkJs --skipLibCheck --target es2022 public/js/*.js public/js/core/*.js
 docker build -t monopoly:local .
 ```
 
 ## آزمون‌های موتور
+
+در فاز اول Bundle F، چهار فایل `public/js/core/` مستقل از وضعیت سراسری بازی‌اند. مرورگر آن‌ها را پیش از منطق بازی می‌خواند. Node محاسبهٔ اجاره، بازخرید رهن و تولید اعداد تصادفی را از همان فایل‌ها وارد می‌کند. مختصات فقط در مرورگر مصرف می‌شود. `shuffleWith` آرایهٔ ورودی را درجا مرتب می‌کند و هر جریان تصادفی وضعیت خودش را دارد. برای بررسی ترتیب تاس، بازیابی دانه، هندسه و گرد کردن مبالغ، `node tests/core.cjs` را اجرا کنید.
 
 با تاریخچهٔ کامل مخزن، فرمان `node tests/engine.cjs` هش فایل مبنا در a396d00 را بررسی و ۸۱ سناریو را مقایسه می‌کند. فرمان `python3 tests/parity.py` ۳۰ سناریو را با وضعیت ورودی یکسان در Chromium و Node اجرا می‌کند. پس از هر اقدام، مالکیت و رهن، موجودی، آمار بازیکنان، نوبت، وضعیت مزایده، دسته‌های کارت، اخبار و RNG مقایسه می‌شوند. نتیجهٔ نهایی هر سناریو با انتظار مستقل هم سنجیده می‌شود. برای تست زنجیرهٔ کارت‌ها، مسیر شانس به مالیات و جلوگیری از برداشت دوم در صندوق همیاری جداگانه بررسی می‌شوند. جلوه‌های تصویری و متن رابط جزو مقایسه نیستند.
 

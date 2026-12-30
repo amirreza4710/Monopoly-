@@ -1,4 +1,8 @@
-// Generated from the offline rules, one isolated state per operation.
+// One isolated state per operation. Only stateless helpers are shared across rooms.
+const { mulberry32, shuffleWith } = require('./public/js/core/random.js')
+const { rentFor } = require('./public/js/core/rent.js')
+const { redeemCost } = require('./public/js/core/mortgage.js')
+
 module.exports=async function play(names,limit,save,id,action,publish){
 'use strict';
 
@@ -154,15 +158,6 @@ let tradeState = null;
 
 let rngGame = null, rngBot = null;
 
-function mulberry32(a){
-  function next(){
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  }
-  next.state=()=>a|0;return next;
-}
 function genSeed(){ const s = (Math.floor(Math.random() * 0xFFFFFFFF) >>> 0); return s || 1; }
 function setSeed(seed){
   G.seed = seed >>> 0;
@@ -170,13 +165,6 @@ function setSeed(seed){
   rngBot = mulberry32((G.seed ^ 0x9e3779b9) >>> 0);
 }
 
-function shuffleWith(arr, rng){
-  for (let i=arr.length-1;i>0;i--){
-    const j = Math.floor(rng()*(i+1));
-    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-  }
-  return arr;
-}
 
 // ==================== Utilities ====================
 function fmt(n){ return n.toLocaleString('fa-IR'); }
@@ -204,32 +192,9 @@ function rollDiceFor(p){
 }
 
 
-function cellRC(pos){
-  if (pos <= 10) return { r:10, c:10-pos };
-  if (pos <= 20) return { r:20-pos, c:0 };
-  if (pos <= 30) return { r:0, c:pos-20 };
-  return { r:pos-30, c:10 };
-}
 
 function calcRent(cell, pos, dice, extra=1){
-  if (cell.mortgaged) return 0;
-  let base = 0;
-  if (cell.t === 'prop'){
-    if (cell.houses > 0) base = cell.rent[cell.houses];
-    else {
-      const group = BOARD.filter(c => c.t === 'prop' && c.group === cell.group);
-      const owned = group.filter(c => c.owner === cell.owner).length;
-      base = owned === group.length ? cell.rent[0]*2 : cell.rent[0];
-    }
-  } else if (cell.t === 'rr'){
-    const owned = BOARD.filter(c => c.t === 'rr' && c.owner === cell.owner).length;
-    base = [0,25,50,100,200][owned];
-  } else if (cell.t === 'utility'){
-    const owned = BOARD.filter(c => c.t === 'utility' && c.owner === cell.owner).length;
-    const sum = dice ? dice[0]+dice[1] : 7;
-    base = (owned === 2 ? 10 : 4) * sum;
-  }
-  return Math.round(base * G.rentMult * extra);
+  return rentFor(BOARD, cell, dice, G.rentMult, extra);
 }
 
 // Capture resolved facts only. Notifications never enter G or the dice stream.
@@ -1044,7 +1009,6 @@ function setRules(r){
  DESCS.parking=r.pot?'دریافت مالیات‌های جمع‌شده':'استراحت در پارک';
 }
 
-function redeemCost(c){return Math.ceil(c.price*55/100)}
 function score(p){
  const own=BOARD.filter(c=>c.owner===p.id);
  let net=p.money,houses=0,hotels=0;
