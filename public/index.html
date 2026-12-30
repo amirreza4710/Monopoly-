@@ -3270,8 +3270,9 @@ function togglePanel(shouldHide){
 }
 
 function toggleFullscreen(){
+  if (MiniApp.android) return MiniApp.android.toggle();
   if (!document.fullscreenElement){
-    document.documentElement.requestFullscreen().catch(()=>{});
+    document.documentElement.requestFullscreen?.().catch(()=>{});
   } else {
     document.exitFullscreen().catch(()=>{});
   }
@@ -3642,11 +3643,13 @@ function init3D(){
 
   let px = 0, py = 0, moved = 0;
   canvas.addEventListener('pointerdown', e => {
+    if (MiniApp.android && !e.isPrimary) return;
     resetFocus();gl.panning=e.shiftKey || e.button===2 || gl.camera.zoom>1.05;
     gl.dragging = true; px = e.clientX; py = e.clientY; moved = 0;
     try { canvas.setPointerCapture(e.pointerId); } catch(_){}
   });
   canvas.addEventListener('pointermove', e => {
+    if (MiniApp.android && !e.isPrimary) return;
     if (!gl.dragging) return;
     const dx = e.clientX - px, dy = e.clientY - py;
     px = e.clientX; py = e.clientY;
@@ -3660,6 +3663,7 @@ function init3D(){
     fitGL();
   });
   canvas.addEventListener('pointerup', e => {
+    if (MiniApp.android && !e.isPrimary) return;
     gl.dragging = false;
     if (moved < 6) glPick(e);
   });
@@ -3668,7 +3672,7 @@ function init3D(){
     zoomCamera(Math.exp(-e.deltaY*.001));
   }, { passive:false });
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  canvas.addEventListener('pointercancel',()=>{gl.dragging=false});
+  canvas.addEventListener('pointercancel',e=>{if (!MiniApp.android || e.isPrimary) gl.dragging=false});
 }
 function glTokenMesh(p){
   const m=new THREE.Group();
@@ -4442,7 +4446,7 @@ function focus5(pos,auction=false){
  const zoom=Math.max(1.12,Math.min(2.6,110/Math.max(1,canvas?gl.w/15:t.width)));
  const dx=w.left+w.width/2-(r.left+r.width/2)-(x-r.left-r.width/2)*zoom;
  const dy=w.top+w.height*(auction?.17:G.pending?.31:.37)-(r.top+r.height/2)-(y-r.top-r.height/2)*zoom;
- const transform=(Motion.reduced.matches||wrap5.clientWidth<550)?'none':`translate(${dx}px,${dy}px) scale(${zoom})`;
+ const transform=(Motion.reduced.matches||MiniApp.android||wrap5.clientWidth<550)?'none':`translate(${dx}px,${dy}px) scale(${zoom})`;
  focusNode=node;wrap5.classList.add('focusing');
  tile.classList.add('spot5');
  if(canvas)gl.cells[pos].userData.face.material.color.setRGB(1.15,1.07,.65);

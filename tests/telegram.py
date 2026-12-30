@@ -12,7 +12,7 @@ with socket.socket() as sock:
     port=sock.getsockname()[1]
 url=f'http://127.0.0.1:{port}'
 with TemporaryDirectory(dir=ROOT.parent) as db, patch.dict(os.environ,TELEGRAM_BOT_NAME='DemoTestBot'),server(db,port),sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=CHROMIUM)
+    browser=pw.chromium.launch(executable_path=CHROMIUM,args=["--enable-unsafe-swiftshader"])
     p=browser.new_page(viewport={'width':390,'height':810})
     p.set_default_timeout(10000)
     p.add_init_script('window.msg=[];window.TelegramWebviewProxy={postEvent:(k,v)=>msg.push([k,JSON.parse(v)])}')
@@ -36,5 +36,64 @@ with TemporaryDirectory(dir=ROOT.parent) as db, patch.dict(os.environ,TELEGRAM_B
     assert event=='web_app_open_tg_link'
     query=parse_qs(urlparse(data['path_full']).query)
     assert query['url']==['https://t.me/DemoTestBot?startapp=room_'+code] and code in query['text'][0]
+    android = browser.new_page(viewport={'width':360,'height':740},is_mobile=True,has_touch=True)
+    errors=[]
+    android.on("pageerror",lambda e:errors.append(str(e)))
+    android.add_init_script('window.msg=[];window.TelegramWebviewProxy={postEvent:k=>msg.push(k)}')
+    def event(name,**data):
+        android.evaluate("args=>Telegram.WebView.receiveEvent(...args)",[name,data])
+    def launch(version):
+        android.goto('about:blank')
+        android.goto(url+'/telegram#tgWebAppPlatform=android&tgWebAppVersion='+version)
+        return android.evaluate("msg")
+    assert 'web_app_request_fullscreen' not in launch('7.10')
+    android.evaluate("toggleFullscreen()")
+    assert android.evaluate("msg.at(-1)")== 'web_app_expand'
+    assert 'web_app_request_fullscreen' in launch('8.0')
+    event('fullscreen_failed',error='UNSUPPORTED')
+    assert android.evaluate("msg.filter(k=>k==='web_app_expand').length")==2
+    android.evaluate("toggleFullscreen()")
+    assert android.evaluate("msg.at(-1)")== 'web_app_request_fullscreen'
+    event('fullscreen_changed',is_fullscreen=True)
+    android.evaluate("toggleFullscreen()")
+    assert android.evaluate("msg.at(-1)")== 'web_app_exit_fullscreen'
+    event('fullscreen_changed',is_fullscreen=False)
+    event('viewport_changed',height=510,is_state_stable=True)
+    event('viewport_changed',height=315,is_state_stable=False)
+    assert android.evaluate("document.body.clientHeight")==510
+    android.evaluate("usePreset('solo');startGame();togglePanel(true);if(view3D)toggle3D()")
+    event('fullscreen_changed',is_fullscreen=True)
+    for w,h in [(360,740),(390,844),(430,932),(780,360)]:
+        android.set_viewport_size(dict(width=w,height=h))
+        android.wait_for_timeout(180)
+        event('viewport_changed',height=h,is_state_stable=True)
+        event('safe_area_changed',top=24,bottom=16,left=0,right=0)
+        event('content_safe_area_changed',top=44,bottom=0,left=0,right=0)
+        android.wait_for_timeout(200)
+        android.evaluate('focus5(3)')
+        android.wait_for_timeout(320)
+        assert android.evaluate("""()=>{
+          const rect=id=>el(id).getBoundingClientRect()
+          const b=rect('board'), t=rect('floatBtns')
+          return t.top>=68 && b.top>=t.bottom && b.left>=0 && b.right<=innerWidth &&
+            b.bottom<=innerHeight-16 && getComputedStyle(el('boardWrap')).touchAction==='pan-x pan-y' &&
+            getComputedStyle(el('board')).transform==='none'
+        }"""),(w,h)
+        android.evaluate('resetFocus()')
+    android.evaluate("toggle3D()")
+    android.wait_for_selector('#gl3d:visible',timeout=6000)
+    android.evaluate("focus5(3)")
+    android.wait_for_timeout(350)
+    assert android.evaluate("""()=>{
+      const canvas=el('gl3d'), r=canvas.getBoundingClientRect()
+      return getComputedStyle(canvas).transform==='none' && gl.camera.zoom===1 &&
+        r.top>=el('floatBtns').getBoundingClientRect().bottom && r.bottom<=innerHeight-16
+    }""")
+    android.evaluate("resetFocus();zoomCamera(1.12)")
+    assert android.evaluate("gl.camera.zoom>1")
+    android.evaluate("resetCamera()")
+    assert android.evaluate("gl.camera.zoom===1")
+    assert not errors, errors
+    print('PASS Android Telegram fullscreen, fallback, stable viewport, safe areas and 2D/3D focus')
     browser.close()
 print('PASS Telegram bridge, routing, explicit join and sharing')
