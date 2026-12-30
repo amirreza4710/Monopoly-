@@ -178,6 +178,7 @@ assets.set('assets/lalezar.woff2','font/woff2')
 assets.set('assets/Lalezar-OFL.txt','text/plain;charset=utf-8')
 for(const file of ['tokens','components','mobile','journey','events','table'])assets.set('styles/'+file+'.css','text/css;charset=utf-8')
 for(const file of ['audio','motion','presentation','journey','events','rivals','story','daily'])assets.set('js/'+file+'.js','text/javascript;charset=utf-8')
+for(const file of ['random','geometry','rent','mortgage'])assets.set('js/core/'+file+'.js','text/javascript;charset=utf-8')
 for(const file of ['isfahan','tile','icons'])assets.set('assets/'+file+'.svg','image/svg+xml')
 // Public opt-in configuration. Never expose credentials or arbitrary CSP text.
 function voiceConfig(){
