@@ -70,3 +70,45 @@ for (const [price,cost] of [[60,33],[150,83],[350,193],[400,220]]) {
   assert.equal(redeemCost(Object.freeze({price})), cost)
 }
 console.log('PASS rent isolation, ownership, mortgages, buildings, dice and rounding')
+
+const { createBoardData } = require('../public/js/core/board.js')
+const { canBuildProperty } = require('../public/js/core/construction.js')
+const { createHash } = require('node:crypto')
+const first = createBoardData()
+const second = createBoardData()
+// Fingerprint of JSON.stringify({BOARD,GROUPS}) in both engines at 2e01561.
+const fingerprint = data => createHash('sha256').update(JSON.stringify(data)).digest('hex')
+const original = '711e4d1cd170e1c114d525525e1a5dcd9fef2dadb6ee66bb6e2eca6bfb3503be'
+assert.equal(fingerprint(first), original)
+first.BOARD[1].owner = 0
+first.BOARD[1].rent[0] = 999
+first.BOARD[4].amount = 99
+first.GROUPS.brown.houseCost = 250
+assert.equal(fingerprint(second), original)
+assert.equal(fingerprint(createBoardData()), original)
+console.log('PASS board snapshot and independent room data')
+
+const { BOARD, GROUPS } = second
+const player = {id: 0, money: 50}
+const canBuild = pos => canBuildProperty(BOARD, GROUPS, player, BOARD[pos])
+for (const cell of BOARD) Object.assign(cell, {houses:0, mortgaged:false})
+BOARD[1].owner = player.id
+assert.equal(canBuild(1), false) // partial ownership
+BOARD[3].owner = player.id
+assert.equal(canBuild(5), false) // station
+assert.equal(canBuild(1), true) // exact price
+GROUPS.brown.houseCost = 51
+assert.equal(canBuild(1), false)
+GROUPS.brown.houseCost = 50
+BOARD[1].mortgaged = true
+assert.equal(canBuild(1), false)
+assert.equal(canBuild(3), true) // existing rule checks only the target mortgage
+BOARD[1].mortgaged = false
+BOARD[1].houses = 1
+assert.equal(canBuild(1), false)
+assert.equal(canBuild(3), true)
+BOARD[1].houses = BOARD[3].houses = 4
+assert.equal(canBuild(1), true)
+BOARD[1].houses = BOARD[3].houses = 5
+assert.equal(canBuild(1), false)
+console.log('PASS building eligibility, affordability, mortgages and hotel cap')
